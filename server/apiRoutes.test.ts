@@ -57,6 +57,7 @@ before(async () => {
 after(async () => {
   await new Promise<void>(resolve => {
     server.close(() => resolve());
+    (server as { closeAllConnections?: () => void }).closeAllConnections?.();
   });
   delete process.env.CLEARPATH_DB_PATH;
   resetDbCacheForTests();
@@ -2858,7 +2859,186 @@ test('ClearPath Coordination Ecosystem: Consent Network, ClearPath Connect, Cont
   assert.equal(c1After.resolved, true);
 });
 
+test('Real-time 5-role signup sync, patient<->therapist mutual discovery, role switch, and live SSE broadcasts', async () => {
+  // 1. Open unauthenticated public directory SSE stream & authenticated therapist SSE stream
+  const publicAbort = new AbortController();
+  const publicStreamRes = await fetch(`${baseUrl}/realtime/public-stream`, {
+    signal: publicAbort.signal,
+  });
+  assert.equal(publicStreamRes.status, 200);
+  const publicReader = publicStreamRes.body!.getReader();
+  const publicChunks: string[] = [];
+  const readPublicPump = (async () => {
+    try {
+      while (true) {
+        const { done, value } = await publicReader.read();
+        if (done) break;
+        publicChunks.push(Buffer.from(value).toString('utf8'));
+      }
+    } catch {
+      // expected on abort
+    }
+  })();
 
+  // 2. Register Therapist first so we can listen to authenticated /realtime/stream
+  const therUnlock = await api('/auth/therapist-access', {
+    method: 'POST',
+    body: {
+      name: 'Dr. Priya LiveSync',
+      authorityCode: 'iamtherapist',
+      district: 'Kottayam',
+      specialty: 'Addiction & Family Care',
+      seedSamplePatients: false,
+    },
+  });
+  assert.equal(therUnlock.status, 200);
+  const therToken = therUnlock.data.token as string;
+  const therId = therUnlock.data.user.id as string;
 
+  const therAbort = new AbortController();
+  const therStreamRes = await fetch(`${baseUrl}/realtime/stream`, {
+    headers: { Authorization: `Bearer ${therToken}` },
+    signal: therAbort.signal,
+  });
+  assert.equal(therStreamRes.status, 200);
+  const therReader = therStreamRes.body!.getReader();
+  const therChunks: string[] = [];
+  const readTherPump = (async () => {
+    try {
+      while (true) {
+        const { done, value } = await therReader.read();
+        if (done) break;
+        therChunks.push(Buffer.from(value).toString('utf8'));
+      }
+    } catch {
+      // expected on abort
+    }
+  })();
 
+  // Give streams a brief moment to register initial connected frames
+  await new Promise(r => setTimeout(r, 40));
 
+  // 3. Sign up users across all 4 public roles (personal, supporter, learner, community)
+  const pReg = await api('/auth/register', {
+    method: 'POST',
+    body: {
+      username: 'patient_live_1',
+      name: 'Arjun LivePatient',
+      password: 'Password123!',
+      role: 'user',
+      workspaceRole: 'personal',
+      district: 'Kottayam',
+      ageRange: '18-24',
+    },
+  });
+  const sReg = await api('/auth/register', {
+    method: 'POST',
+    body: {
+      username: 'supporter_live_1',
+      name: 'Meera LiveSupporter',
+      password: 'Password123!',
+      role: 'user',
+      workspaceRole: 'supporter',
+      district: 'Kottayam',
+    },
+  });
+  const lReg = await api('/auth/register', {
+    method: 'POST',
+    body: {
+      username: 'learner_live_1',
+      name: 'Kiran LiveLearner',
+      password: 'Password123!',
+      role: 'user',
+      workspaceRole: 'learner',
+      district: 'Thrissur',
+    },
+  });
+  const cReg = await api('/auth/register', {
+    method: 'POST',
+    body: {
+      username: 'community_live_1',
+      name: 'Deepa LiveBuilder',
+      password: 'Password123!',
+      role: 'user',
+      workspaceRole: 'community',
+      district: 'Kottayam',
+    },
+  });
+
+  assert.equal(pReg.status, 201);
+  assert.equal(sReg.status, 201);
+  assert.equal(lReg.status, 201);
+  assert.equal(cReg.status, 201);
+  assert.equal(pReg.data.user.workspaceRole, 'personal');
+  assert.equal(sReg.data.user.workspaceRole, 'supporter');
+  assert.equal(lReg.data.user.workspaceRole, 'learner');
+  assert.equal(cReg.data.user.workspaceRole, 'community');
+
+  // 4. Therapist IMMEDIATELY sees newly signed-up patient in /therapist/signed-up-users
+  const signedUpRes = await api('/therapist/signed-up-users', { token: therToken });
+  assert.equal(signedUpRes.status, 200);
+  const foundPatient = (signedUpRes.data.users as any[]).find(
+    u => u.id === pReg.data.user.id
+  );
+  assert.ok(foundPatient, 'Signed-up patient must be immediately visible to therapists');
+  assert.equal(foundPatient.workspaceRole, 'personal');
+
+  // 5. Patient & all other roles IMMEDIATELY see the therapist in /therapists/directory
+  const thDirRes = await api('/therapists/directory');
+  assert.equal(thDirRes.status, 200);
+  assert.ok(
+    (thDirRes.data.therapists as any[]).some(t => t.id === therId),
+    'Unlocked therapist must appear immediately in therapist directory'
+  );
+
+  // 6. All 5 roles appear in /coordination/directory sorted newest-first
+  const coordDir = await api('/coordination/directory?workspace=all', {
+    token: pReg.data.token,
+  });
+  assert.equal(coordDir.status, 200);
+  const participants = coordDir.data.participants as any[];
+  const rolesPresent = new Set(participants.map(p => p.workspaceRole));
+  assert.ok(rolesPresent.has('supporter'));
+  assert.ok(rolesPresent.has('learner'));
+  assert.ok(rolesPresent.has('community'));
+  assert.ok(rolesPresent.has('therapist'));
+
+  // 7. Switching workspaceRole propagates immediately to directory
+  const switchRes = await api('/auth/workspace-role', {
+    method: 'PUT',
+    token: lReg.data.token,
+    body: { workspaceRole: 'supporter' },
+  });
+  assert.equal(switchRes.status, 200);
+  assert.equal(switchRes.data.workspaceRole, 'supporter');
+
+  const coordAfterSwitch = await api('/coordination/directory?workspace=supporter', {
+    token: pReg.data.token,
+  });
+  assert.ok(
+    (coordAfterSwitch.data.participants as any[]).some(
+      p => p.id === lReg.data.user.id && p.workspaceRole === 'supporter'
+    )
+  );
+
+  // 8. Therapist can immediately add/assign the newly signed-up patient
+  const assignRes = await api('/therapist/patients/assign', {
+    method: 'POST',
+    token: therToken,
+    body: { clientId: pReg.data.user.id },
+  });
+  assert.equal(assignRes.status, 201);
+  assert.equal(assignRes.data.connection.status, 'accepted');
+
+  // 9. Verify real SSE events fired on both public-stream and authenticated stream
+  await new Promise(r => setTimeout(r, 40));
+  const publicPayload = publicChunks.join('');
+  const therPayload = therChunks.join('');
+  assert.ok(publicPayload.includes('directory:updated'), 'public SSE must receive directory:updated');
+  assert.ok(therPayload.includes('directory:updated'), 'therapist SSE must receive directory:updated');
+  assert.ok(therPayload.includes('user:registered'), 'therapist SSE must receive user:registered');
+
+  publicAbort.abort();
+  therAbort.abort();
+  await Promise.allSettled([publicReader.cancel(), therReader.cancel(), readPublicPump, readTherPump]);
+});

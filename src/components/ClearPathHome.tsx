@@ -231,19 +231,35 @@ export const ClearPathHome: React.FC<ClearPathHomeProps> = ({ onNavigateRoleTab 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col justify-between">
       {/* Minimal Accessible Top Navigation — Clean & Non-Overlapping */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-8 h-16 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-8 min-h-14 sm:min-h-16 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <ClearPathLogo
             size="md"
+            compactMobile
             subtitle={language === 'ml' ? 'ടീം ഫീനിക്സ് സമർപ്പിക്കുന്നത്' : 'Powered by Team Phoenix'}
             hideSubtitleMobile
           />
         </div>
 
-        <nav className="flex items-center gap-1.5 sm:gap-2 shrink-0" aria-label="Home navigation">
-          {/* Day Mode / Night (Dark) Mode Switcher */}
+        <nav className="flex items-center gap-1 sm:gap-2 flex-wrap justify-end max-w-full" aria-label="Home navigation">
+          {/* Compact 1-tap Day/Night Toggle on <sm Android screens */}
+          <button
+            type="button"
+            onClick={() => setThemeMode(themeMode === 'day' ? 'night' : 'day')}
+            className="sm:hidden w-9 h-9 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700 cursor-pointer shrink-0"
+            title={themeMode === 'day' ? 'Switch to Night Mode' : 'Switch to Day Mode'}
+            aria-label={language === 'ml' ? 'ഡേ / നൈറ്റ് മോഡ് മാറ്റുക' : 'Toggle Day and Night Mode'}
+          >
+            {themeMode === 'day' ? (
+              <Sun className="w-4 h-4 text-amber-600" />
+            ) : (
+              <Moon className="w-4 h-4 text-amber-300" />
+            )}
+          </button>
+
+          {/* Day Mode / Night (Dark) Mode Switcher (sm+) */}
           <div
-            className="inline-flex items-center bg-slate-100 p-0.5 sm:p-1 rounded-xl border border-slate-200/70"
+            className="hidden sm:inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/70"
             role="group"
             aria-label={language === 'ml' ? 'ഡേ / നൈറ്റ് മോഡ്' : 'Day and Night Mode'}
           >
@@ -252,36 +268,48 @@ export const ClearPathHome: React.FC<ClearPathHomeProps> = ({ onNavigateRoleTab 
               onClick={() => setThemeMode('day')}
               aria-pressed={themeMode === 'day'}
               title={language === 'ml' ? 'ഡേ മോഡ് (ലൈറ്റ്)' : 'Day Mode (Light)'}
-              className={`px-2 sm:px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                 themeMode === 'day'
                   ? 'bg-white text-amber-700 shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <Sun className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{language === 'ml' ? 'പകൽ' : 'Day'}</span>
+              <span>{language === 'ml' ? 'പകൽ' : 'Day'}</span>
             </button>
             <button
               type="button"
               onClick={() => setThemeMode('night')}
               aria-pressed={themeMode === 'night'}
               title={language === 'ml' ? 'നൈറ്റ് മോഡ് (ഡാർക്ക്)' : 'Night Mode (Dark)'}
-              className={`px-2 sm:px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                 themeMode === 'night'
                   ? 'bg-indigo-950 text-amber-300 shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <Moon className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{language === 'ml' ? 'രാത്രി' : 'Night'}</span>
+              <span>{language === 'ml' ? 'രാത്രി' : 'Night'}</span>
             </button>
           </div>
 
-          <div className="inline-flex items-center bg-slate-100 p-0.5 sm:p-1 rounded-xl border border-slate-200/70">
+          {/* Compact 1-tap Language Toggle on <sm Android screens */}
+          <button
+            type="button"
+            onClick={() => setLanguage(language === 'en' ? 'ml' : 'en')}
+            className="sm:hidden min-w-[36px] h-9 px-2 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-xs font-bold text-indigo-950 cursor-pointer shrink-0 whitespace-nowrap"
+            title="Switch Language (English / മലയാളം)"
+            aria-label="Switch Language"
+          >
+            {language === 'en' ? 'മല' : 'EN'}
+          </button>
+
+          {/* Language Segmented Control (sm+) */}
+          <div className="hidden sm:inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/70">
             <button
               type="button"
               onClick={() => setLanguage('en')}
-              className={`px-2 sm:px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 language === 'en' ? 'bg-white text-indigo-950 shadow-2xs' : 'text-slate-600'
               }`}
             >
@@ -290,7 +318,7 @@ export const ClearPathHome: React.FC<ClearPathHomeProps> = ({ onNavigateRoleTab 
             <button
               type="button"
               onClick={() => setLanguage('ml')}
-              className={`px-2 sm:px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 language === 'ml' ? 'bg-white text-indigo-950 shadow-2xs' : 'text-slate-600'
               }`}
             >
@@ -301,7 +329,7 @@ export const ClearPathHome: React.FC<ClearPathHomeProps> = ({ onNavigateRoleTab 
           <button
             type="button"
             onClick={() => setShowEmergencyModal(true)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold whitespace-nowrap cursor-pointer"
+            className="min-h-[36px] inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
             title="24/7 Emergency & Vimukthi Helplines (112 / 14405)"
             aria-label="Open 112 and 14405 Emergency Helplines"
           >
@@ -310,7 +338,7 @@ export const ClearPathHome: React.FC<ClearPathHomeProps> = ({ onNavigateRoleTab 
           </button>
 
           {userProfile ? (
-            <div className="inline-flex items-center gap-1.5">
+            <div className="inline-flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => enterRoleAndTab(userProfile.lastSelectedRole || 'personal', 'dashboard')}
@@ -323,7 +351,7 @@ export const ClearPathHome: React.FC<ClearPathHomeProps> = ({ onNavigateRoleTab 
               <button
                 type="button"
                 onClick={logoutUser}
-                className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                className="min-w-[36px] min-h-[36px] p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer flex items-center justify-center"
                 title="Sign Out"
                 aria-label="Sign Out"
               >
@@ -334,7 +362,7 @@ export const ClearPathHome: React.FC<ClearPathHomeProps> = ({ onNavigateRoleTab 
             <button
               type="button"
               onClick={() => openAuthForRole(null, 'signup')}
-              className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-indigo-950 hover:bg-indigo-900 text-white text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
+              className="min-h-[36px] px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-indigo-950 hover:bg-indigo-900 text-white text-xs font-bold transition-colors whitespace-nowrap cursor-pointer shrink-0"
             >
               {language === 'ml' ? 'ലോഗിൻ' : 'Sign In'}
             </button>
@@ -469,7 +497,7 @@ export const ClearPathHome: React.FC<ClearPathHomeProps> = ({ onNavigateRoleTab 
                   </div>
                 )}
 
-                <div className="px-5 py-3.5 border-t border-white/15 bg-[#1E1B4B] flex items-center justify-between text-xs">
+                <div className="px-5 py-3.5 border-t border-white/15 bg-[#1E1B4B] flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-amber-300">4 Privacy-Isolated Workspaces</span>
                   <span className="text-indigo-200 font-mono-tabular">Zero Tracking</span>
                 </div>
@@ -667,7 +695,7 @@ export const ClearPathHome: React.FC<ClearPathHomeProps> = ({ onNavigateRoleTab 
                     </p>
                   </div>
 
-                  <div className={`mt-6 pt-4 border-t flex items-center justify-between gap-2 text-xs font-bold ${card.ctaTextStyle}`}>
+                  <div className={`mt-6 pt-4 border-t flex flex-wrap items-center justify-between gap-2 text-xs font-bold ${card.ctaTextStyle}`}>
                     <button
                       type="button"
                       onClick={() => enterRoleAndTab(card.id, 'dashboard')}
@@ -681,7 +709,7 @@ export const ClearPathHome: React.FC<ClearPathHomeProps> = ({ onNavigateRoleTab 
                       <button
                         type="button"
                         onClick={() => openAuthForRole(card.id)}
-                        className="text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
+                        className="min-h-[36px] text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap"
                       >
                         Save &amp; Sign In
                       </button>
@@ -718,9 +746,9 @@ export const ClearPathHome: React.FC<ClearPathHomeProps> = ({ onNavigateRoleTab 
             {VERIFIED_HELPLINES.map(line => (
               <div
                 key={line.number}
-                className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2"
+                className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2"
               >
-                <div>
+                <div className="min-w-0">
                   <div className="text-xs font-extrabold text-slate-900">{line.name}</div>
                   <div className="text-[11px] text-slate-500 font-mono-tabular font-bold">
                     {line.number}
@@ -940,9 +968,9 @@ export const ClearPathHome: React.FC<ClearPathHomeProps> = ({ onNavigateRoleTab 
               {VERIFIED_HELPLINES.map(line => (
                 <div
                   key={line.id}
-                  className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2"
+                  className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <div className="font-bold text-slate-900">{language === 'ml' ? line.nameMl : line.name}</div>
                     <div className="text-xs text-slate-600">{language === 'ml' ? line.descMl : line.desc}</div>
                   </div>

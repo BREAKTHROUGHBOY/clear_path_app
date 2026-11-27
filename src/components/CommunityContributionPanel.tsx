@@ -164,10 +164,10 @@ export const CommunityContributionPanel: React.FC<CommunityContributionPanelProp
   return (
     <div className="space-y-6">
       <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5">
-        <div className="space-y-1">
-          <h3 className="text-base font-bold text-slate-900">Share Knowledge or a Local Need</h3>
-          <p className="text-xs sm:text-sm text-slate-600">
-            Voluntary only. Personal logs and private messages are never published automatically.
+        <div className="space-y-0.5">
+          <h3 className="text-base font-bold text-slate-900">Share Need or Insight</h3>
+          <p className="text-xs text-slate-600">
+            Voluntary only. Private logs stay hidden.
           </p>
         </div>
 

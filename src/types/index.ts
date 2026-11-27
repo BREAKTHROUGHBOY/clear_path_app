@@ -981,6 +981,7 @@ export interface ServerAuthUser {
   nextAvailableSlot?: string;
   whatsappOptIn?: boolean;
   role: AccountRole;
+  workspaceRole?: WorkspaceRoleTag;
   verificationStatus: VerificationStatus;
   ageRange?: string;
   professionalCategory?: ProfessionalCategory;

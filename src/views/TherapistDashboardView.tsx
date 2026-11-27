@@ -9,6 +9,7 @@ import {
   CarePlanRevisionClient,
   ClinicalNoteTypeClient,
   CompactAiRecommendationBar,
+  CoordinationDirectoryParticipant,
   DailyLog,
   EarlySupportAssessment,
   EventCategory,
@@ -57,8 +58,10 @@ import {
   FileText,
   History,
   KeyRound,
+  LayoutGrid,
   Lock,
   LogOut,
+  Menu,
   MessageSquare,
   Moon,
   Pencil,
@@ -68,8 +71,10 @@ import {
   RefreshCw,
   Search,
   Send,
+  Share2,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Stethoscope,
   Sun,
@@ -83,15 +88,9 @@ import {
 import { ClearPathLogo } from '../components/ClearPathLogo';
 import { CoordinationConnectView } from './CoordinationConnectView';
 import { copyPhoneToClipboard } from '../utils/clipboard';
+import therapistHubImg from '../assets/images/therapist_coordination_hub_1795754290632.jpg';
 
-type DashboardSection =
-  | 'overview'
-  | 'cases'
-  | 'case_details'
-  | 'support_plans'
-  | 'messages'
-  | 'schedule_reports'
-  | 'connect';
+type DashboardSection = 'overview' | 'cases' | 'case_details' | 'connect' | 'practice';
 type Role1SubTab = 'logs' | 'goals' | 'calendar' | 'substances' | 'clinical_vault' | 'care_tools';
 
 interface Role1UserOverviewItem {
@@ -139,6 +138,20 @@ interface Role1OverviewTotals {
   youthClientsCount?: number;
   overdueFollowUpsCount?: number;
   upcomingReviewsCount?: number;
+}
+
+interface SignedUpUserSummary {
+  id: string;
+  username: string;
+  name: string;
+  district: string;
+  ageRange: string;
+  workspaceRole?: string;
+  createdAt: string;
+  updatedAt?: string;
+  isConnected: boolean;
+  connectionStatus: string;
+  connectionId: string | null;
 }
 
 interface SelectedClientBundle {
@@ -345,12 +358,18 @@ export const TherapistDashboardView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Dashboard navigation
+  // Dashboard navigation + Feature Hub
   const [section, setSection] = useState<DashboardSection>('overview');
   const [clientSubTab, setClientSubTab] = useState<Role1SubTab>('logs');
+  const [therapistHubOpen, setTherapistHubOpen] = useState(false);
+  const [therapistHeroFailed, setTherapistHeroFailed] = useState(false);
+  const [showInviteForm, setShowInviteForm] = useState(false);
 
-  // Real Role 01 overview + roster state
+  // Real Role 01 overview + roster + live signed-up users & cross-role directory
   const [overviewUsers, setOverviewUsers] = useState<Role1UserOverviewItem[]>([]);
+  const [signedUpUsers, setSignedUpUsers] = useState<SignedUpUserSummary[]>([]);
+  const [directoryParticipants, setDirectoryParticipants] = useState<CoordinationDirectoryParticipant[]>([]);
+  const [assigningUserId, setAssigningUserId] = useState<string | null>(null);
   const [totals, setTotals] = useState<Role1OverviewTotals>({
     totalUsers: 0,
     activeJourneys: 0,
@@ -606,8 +625,14 @@ export const TherapistDashboardView: React.FC = () => {
     if (!serverAuthToken || !isApproved) return;
     setLoadingOverview(true);
     try {
-      const [ovRes, wsRes, dirRes, codeRes] = await Promise.all([
+      const [ovRes, signedRes, coordDirRes, wsRes, dirRes, codeRes] = await Promise.all([
         fetch('/api/therapist/role1/overview', {
+          headers: { Authorization: `Bearer ${serverAuthToken}` },
+        }),
+        fetch('/api/therapist/signed-up-users', {
+          headers: { Authorization: `Bearer ${serverAuthToken}` },
+        }),
+        fetch('/api/coordination/directory?workspace=all', {
           headers: { Authorization: `Bearer ${serverAuthToken}` },
         }),
         fetch('/api/care/workspace', {
@@ -629,6 +654,14 @@ export const TherapistDashboardView: React.FC = () => {
           if (prev && users.some(u => u.id === prev)) return prev;
           return users[0]?.id || null;
         });
+      }
+      if (signedRes.ok) {
+        const sData = await signedRes.json();
+        setSignedUpUsers(Array.isArray(sData.users) ? sData.users : []);
+      }
+      if (coordDirRes.ok) {
+        const cData = await coordDirRes.json();
+        setDirectoryParticipants(Array.isArray(cData.participants) ? cData.participants : []);
       }
       if (wsRes.ok) {
         const wsData = await wsRes.json();
@@ -1511,6 +1544,66 @@ export const TherapistDashboardView: React.FC = () => {
     }
   };
 
+  const handleAssignSignedUpPatient = async (clientId: string, name: string) => {
+    if (!serverAuthToken) return;
+    setAssigningUserId(clientId);
+    setError(null);
+    try {
+      const res = await fetch('/api/therapist/patients/assign', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${serverAuthToken}`,
+        },
+        body: JSON.stringify({ clientId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Could not add patient to care.');
+        return;
+      }
+      setNotice(`${name} added to your active caseload.`);
+      await loadOverviewAndInvites();
+      setSelectedUserId(clientId);
+    } catch {
+      setError('Network error adding signed-up patient.');
+    } finally {
+      setAssigningUserId(null);
+    }
+  };
+
+  const handleQuickInviteUser = async (username: string, name: string) => {
+    if (!serverAuthToken) return;
+    setAssigningUserId(username);
+    setError(null);
+    try {
+      const res = await fetch('/api/therapist/invite-client', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${serverAuthToken}`,
+        },
+        body: JSON.stringify({
+          recipientContact: username,
+          purpose: 'Collaborative care & support check-in',
+          requestedPermissions: invitePerms,
+          expiresInDays: 14,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Could not send invite.');
+        return;
+      }
+      setNotice(`Care invite sent to ${name} (${data.invitation?.code}).`);
+      await loadOverviewAndInvites();
+    } catch {
+      setError('Network error sending care invite.');
+    } finally {
+      setAssigningUserId(null);
+    }
+  };
+
   // =========================================================
   // CONFIDENTIAL NOTES VAULT, REFERRALS, AI ASSIST & REPORT EXPORT
   // =========================================================
@@ -1802,19 +1895,15 @@ export const TherapistDashboardView: React.FC = () => {
 
   const navigateSection = (target: DashboardSection) => {
     setSection(target);
-    if (target === 'case_details') setClientSubTab('logs');
-    else if (target === 'support_plans') setClientSubTab('goals');
-    else if (target === 'messages') setClientSubTab('care_tools');
-    else if (target === 'schedule_reports') setClientSubTab('calendar');
+    if (target === 'case_details' && !selectedUserId && overviewUsers.length > 0) {
+      setSelectedUserId(overviewUsers[0].id);
+    }
   };
 
   const openClientCare = (userId: string, subTab: Role1SubTab = 'logs') => {
     setSelectedUserId(userId);
     setClientSubTab(subTab);
-    if (subTab === 'goals') setSection('support_plans');
-    else if (subTab === 'care_tools') setSection('messages');
-    else if (subTab === 'calendar') setSection('schedule_reports');
-    else setSection('case_details');
+    setSection('case_details');
     setAiAssistResult(null);
   };
 
@@ -2009,107 +2098,223 @@ export const TherapistDashboardView: React.FC = () => {
   };
 
   // =========================================================
-  // TOP COMMAND HEADER (SHARED ACROSS GATE & DASHBOARD)
+  // TOP COMMAND HEADER + DEDICATED THERAPIST FEATURE BAR
   // =========================================================
+  const unconnectedSignedUpPatients = useMemo(
+    () => signedUpUsers.filter(u => !u.isConnected && !u.id.startsWith('cli_arjun_') && !u.id.startsWith('cli_meera_')),
+    [signedUpUsers]
+  );
+
+  const therapistFeatures: Array<{
+    id: DashboardSection;
+    label: string;
+    icon: React.ElementType;
+    count?: number;
+  }> = useMemo(
+    () => [
+      { id: 'overview', label: 'Overview', icon: LayoutGrid, count: incomingConnections.length || undefined },
+      {
+        id: 'cases',
+        label: 'Patients & Signups',
+        icon: Users,
+        count: overviewUsers.length + unconnectedSignedUpPatients.length,
+      },
+      { id: 'case_details', label: 'Patient Care', icon: BookOpen, count: clientBundle?.messages.length || undefined },
+      { id: 'connect', label: 'Connect Circle', icon: Share2, count: directoryParticipants.length || undefined },
+      { id: 'practice', label: 'Practice Settings', icon: SlidersHorizontal },
+    ],
+    [
+      incomingConnections.length,
+      overviewUsers.length,
+      unconnectedSignedUpPatients.length,
+      clientBundle?.messages.length,
+      directoryParticipants.length,
+    ]
+  );
+
   const renderHeader = () => (
-    <header
-      className={`sticky top-0 z-30 min-h-16 py-2 border-b backdrop-blur-md px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 ${
-        reportModalOpen ? 'print:hidden ' : ''
-      }${
-        isNight ? 'bg-[#160F1E]/95 border-[#342444]' : 'bg-white/95 border-[#E6DFEC]'
-      }`}
-    >
-      <div className="flex items-center gap-3 min-w-0">
-        <ClearPathLogo size="sm" subtitle="Therapist Clinical Console" />
-      </div>
-
-      {isApproved && (
-        <nav
-          aria-label="Therapist workspace sections"
-          className={`hidden md:flex flex-wrap items-center gap-1 p-1 rounded-xl ${
-            isNight ? 'bg-[#241830]' : 'bg-[#F3EEF8]'
-          }`}
-        >
-          {(
-            [
-              { id: 'overview', label: 'Overview', count: incomingConnections.length || undefined },
-              { id: 'cases', label: 'My Cases', count: overviewUsers.length },
-              { id: 'case_details', label: 'Case Details' },
-              { id: 'support_plans', label: 'Support Plans' },
-              { id: 'messages', label: 'Messages', count: clientBundle?.messages.length },
-              { id: 'schedule_reports', label: 'Schedule & Reports' },
-              { id: 'connect', label: 'Connect Circle' },
-            ] as { id: DashboardSection; label: string; count?: number }[]
-          ).map(item => {
-            const active = section === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigateSection(item.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 ${
-                  active ? 'bg-[#4A154B] text-white' : `${mutedClass} hover:opacity-100`
-                }`}
-              >
-                <span>{item.label}</span>
-                {typeof item.count === 'number' && item.count > 0 && (
-                  <span
-                    className={`tabular-nums text-[11px] ${
-                      active ? 'text-[#6EE7B7]' : 'opacity-70'
-                    }`}
-                  >
-                    {item.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      )}
-
-      <div className="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
-          onClick={toggleThemeMode}
-          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${subtleClass}`}
-          title="Switch Day / Night Theme"
-        >
-          {isNight ? (
-            <Sun className="w-3.5 h-3.5 text-amber-300" />
-          ) : (
-            <Moon className="w-3.5 h-3.5 text-[#4A154B]" />
-          )}
-          <span className="hidden sm:inline">{isNight ? 'Day' : 'Night'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setPortalMode('none')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${subtleClass}`}
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Exit Portal</span>
-        </button>
-
-        {isTherapistSession && (
+    <>
+      <header
+        className={`sticky top-0 z-30 min-h-14 sm:min-h-16 py-2 border-b backdrop-blur-md px-3 sm:px-6 flex flex-wrap items-center justify-between gap-2 ${
+          reportModalOpen ? 'print:hidden ' : ''
+        }${
+          isNight ? 'bg-[#160F1E]/95 border-[#342444]' : 'bg-white/95 border-[#E6DFEC]'
+        }`}
+      >
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
-            onClick={() => {
-              clearServerSession();
-              setPortalMode('none');
-            }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-              isNight
-                ? 'bg-rose-950/60 text-rose-200 border border-rose-800/70'
-                : 'bg-rose-50 text-rose-900 border border-rose-200'
-            }`}
+            onClick={() => navigateSection('overview')}
+            className="text-left cursor-pointer min-w-0"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Sign Out</span>
+            <ClearPathLogo size="sm" compactMobile subtitle="Therapist Workspace" hideSubtitleMobile />
           </button>
-        )}
-      </div>
-    </header>
+        </div>
+
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={toggleThemeMode}
+            className={`w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${subtleClass}`}
+            title="Switch Day / Night Theme"
+          >
+            {isNight ? (
+              <Sun className="w-3.5 h-3.5 text-amber-300" />
+            ) : (
+              <Moon className="w-3.5 h-3.5 text-[#4A154B]" />
+            )}
+            <span className="hidden sm:inline">{isNight ? 'Day' : 'Night'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPortalMode('none')}
+            className={`px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${subtleClass}`}
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Exit Portal</span>
+          </button>
+
+          {isTherapistSession && (
+            <button
+              type="button"
+              onClick={() => {
+                clearServerSession();
+                setPortalMode('none');
+              }}
+              className={`px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                isNight
+                  ? 'bg-rose-950/60 text-rose-200 border border-rose-800/70'
+                  : 'bg-rose-50 text-rose-900 border border-rose-200'
+              }`}
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
+          )}
+
+          {isApproved && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setTherapistHubOpen(v => !v)}
+                className="w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-2 rounded-xl bg-[#4A154B] hover:bg-[#3A103B] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                aria-expanded={therapistHubOpen}
+                aria-label="Open Therapist Features"
+                title="All Therapist Features"
+              >
+                <Menu className="w-4 h-4" />
+                <span className="hidden lg:inline">Features</span>
+              </button>
+
+              {therapistHubOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 bg-slate-950/35 z-40 sm:hidden"
+                    onClick={() => setTherapistHubOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <div
+                    className={`fixed sm:absolute inset-x-3 sm:inset-x-auto sm:right-0 top-[4.25rem] sm:top-full sm:mt-2 sm:w-[360px] rounded-2xl border shadow-2xl z-50 overflow-hidden ${surfaceClass}`}
+                  >
+                    <div className="px-4 py-3 border-b border-inherit flex items-center justify-between">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-[#059669]">
+                        Therapist Features
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setTherapistHubOpen(false)}
+                        className="p-1 rounded-lg cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="p-3 grid grid-cols-2 gap-2">
+                      {therapistFeatures.map(feat => {
+                        const Icon = feat.icon;
+                        const active = section === feat.id;
+                        return (
+                          <button
+                            key={feat.id}
+                            type="button"
+                            onClick={() => {
+                              navigateSection(feat.id);
+                              setTherapistHubOpen(false);
+                            }}
+                            className={`p-3 rounded-xl border text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                              active ? 'bg-[#4A154B] text-white border-[#4A154B]' : `${subtleClass}`
+                            }`}
+                          >
+                            <Icon className={`w-4 h-4 ${active ? 'text-[#6EE7B7]' : 'text-[#059669]'}`} />
+                            <span className="text-xs font-bold leading-tight">{feat.label}</span>
+                            {typeof feat.count === 'number' && feat.count > 0 && (
+                              <span className="text-[10px] font-bold tabular-nums opacity-80">
+                                {feat.count}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Dedicated Therapist Feature Bar (Desktop & Tablet Strip — no text search) */}
+      {isApproved && (
+        <nav
+          aria-label="Therapist Feature Bar"
+          className={`hidden md:block border-b px-6 py-2 ${
+            reportModalOpen ? 'print:hidden ' : ''
+          }${isNight ? 'bg-[#160F1E] border-[#342444]' : 'bg-white border-[#E6DFEC]'}`}
+        >
+          <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {therapistFeatures.map(item => {
+                const Icon = item.icon;
+                const active = section === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigateSection(item.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                      active
+                        ? 'bg-[#4A154B] text-white'
+                        : `${mutedClass} hover:bg-black/5`
+                    }`}
+                  >
+                    <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#6EE7B7]' : ''}`} />
+                    <span>{item.label}</span>
+                    {typeof item.count === 'number' && item.count > 0 && (
+                      <span
+                        className={`tabular-nums text-[11px] font-bold ${
+                          active ? 'text-[#6EE7B7]' : 'text-[#059669]'
+                        }`}
+                      >
+                        {item.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAddPatientModal(true)}
+              className="px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Add Patient</span>
+            </button>
+          </div>
+        </nav>
+      )}
+    </>
   );
 
   // =========================================================
@@ -2468,40 +2673,38 @@ export const TherapistDashboardView: React.FC = () => {
     <div className={canvasClass}>
       {renderHeader()}
 
-      {/* Mobile Section Tabs */}
+      {/* Mobile Top Quick Feature Strip */}
       <div
-        className={`md:hidden border-b px-4 py-2 flex flex-wrap gap-1.5 ${
+        className={`md:hidden border-b px-3 py-2 flex items-center gap-1.5 overflow-x-auto ${
           reportModalOpen ? 'print:hidden ' : ''
         }${
           isNight ? 'bg-[#160F1E] border-[#342444]' : 'bg-white border-[#E6DFEC]'
         }`}
       >
-        {(
-          [
-            { id: 'overview', label: 'Overview' },
-            { id: 'cases', label: `My Cases (${overviewUsers.length})` },
-            { id: 'case_details', label: 'Case Details' },
-            { id: 'support_plans', label: 'Support Plans' },
-            { id: 'messages', label: 'Messages' },
-            { id: 'schedule_reports', label: 'Schedule & Reports' },
-            { id: 'connect', label: 'Connect Circle' },
-          ] as { id: DashboardSection; label: string }[]
-        ).map(tab => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => navigateSection(tab.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-              section === tab.id ? 'bg-[#4A154B] text-white' : `${subtleClass} ${mutedClass}`
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+        {therapistFeatures.map(tab => {
+          const Icon = tab.icon;
+          const active = section === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => navigateSection(tab.id)}
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1 cursor-pointer ${
+                active ? 'bg-[#4A154B] text-white' : `${subtleClass} ${mutedClass}`
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span>{tab.label}</span>
+              {typeof tab.count === 'number' && tab.count > 0 && (
+                <span className="tabular-nums text-[10px] opacity-80">{tab.count}</span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* Main Split Workspace: Left Roster Sidebar (Desktop) + Workspace Body */}
-      <div className={`flex-1 max-w-[1440px] w-full mx-auto flex flex-col lg:flex-row ${reportModalOpen ? 'print:hidden' : ''}`}>
+      <div className={`flex-1 max-w-[1440px] w-full mx-auto flex flex-col lg:flex-row pb-16 md:pb-0 ${reportModalOpen ? 'print:hidden' : ''}`}>
         {/* Left Sidebar: 264px Roster & Role 01 Navigation */}
         <aside
           className={`hidden lg:flex lg:w-[272px] shrink-0 flex-col border-r p-4 gap-4 ${
@@ -2567,12 +2770,7 @@ export const TherapistDashboardView: React.FC = () => {
                 </div>
               ) : (
                 filteredRoster.map(u => {
-                  const selected =
-                    u.id === selectedUserId &&
-                    (section === 'case_details' ||
-                      section === 'support_plans' ||
-                      section === 'messages' ||
-                      section === 'schedule_reports');
+                  const selected = u.id === selectedUserId && section === 'case_details';
                   return (
                     <button
                       key={u.id}
@@ -2615,36 +2813,6 @@ export const TherapistDashboardView: React.FC = () => {
 
         {/* Workspace Main Content */}
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
-          {/* Concise Therapist Feature Guide Bar */}
-          <div className={`${surfaceClass} rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs`}>
-            <span className={`font-bold uppercase tracking-wider text-[10px] ${mutedClass}`}>
-              Therapist Workspace Guide:
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: 'cases', label: 'Caseload' },
-                  { id: 'case_details', label: 'Case Details' },
-                  { id: 'support_plans', label: 'Care Plan' },
-                  { id: 'messages', label: 'Messages' },
-                  { id: 'schedule_reports', label: 'Referrals & Schedule' },
-                ] as { id: DashboardSection; label: string }[]
-              ).map(item => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => navigateSection(item.id)}
-                  className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
-                    section === item.id
-                      ? 'bg-[#4A154B] text-white'
-                      : `${subtleClass} hover:opacity-90`
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
 
           {/* Global Alerts */}
           {error && (
@@ -2684,52 +2852,201 @@ export const TherapistDashboardView: React.FC = () => {
           )}
 
           {/* =========================================================
-              SECTION 1: OVERVIEW & ACTIVE CLIENT JOURNEYS
+              SECTION 1: CALM CLINICAL TRIAGE OVERVIEW
           ========================================================= */}
           {section === 'overview' && (
             <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div>
-                  <h1 className="text-2xl sm:text-3xl font-bold">
-                    Role 01 Client Journeys Overview
-                  </h1>
-                  <p className={`text-xs sm:text-sm mt-1 ${mutedClass}`}>
-                    Real-time clinical oversight of signed-up Recover &amp; Rebuild users, daily logs, goals, and calendars.
-                  </p>
+              {/* Clinical Coordination Hero */}
+              <section className={`${surfaceClass} rounded-3xl p-5 sm:p-7 overflow-hidden`}>
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                  <div className="space-y-4 flex-1 min-w-0">
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#059669] flex items-center gap-1.5">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span>Therapist Clinical Hub · {serverAuthUser?.district || 'Kerala'}</span>
+                      </div>
+                      <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                        Welcome, {serverAuthUser?.name || 'Clinician'}
+                      </h1>
+                      <p className={`text-xs sm:text-sm max-w-xl ${mutedClass}`}>
+                        Daily clinical triage, live patient signups, and consent-controlled care coordination.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowAddPatientModal(true)}
+                        className="min-h-[42px] px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <UserPlus className="w-4 h-4" />
+                        <span>Add Patient</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateSection('cases')}
+                        className="min-h-[42px] px-4 py-2 rounded-xl bg-[#4A154B] hover:bg-[#3A103B] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Users className="w-4 h-4 text-[#6EE7B7]" />
+                        <span>Patients &amp; Signups ({overviewUsers.length + unconnectedSignedUpPatients.length})</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateSection('connect')}
+                        className={`min-h-[42px] px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${subtleClass}`}
+                      >
+                        <Share2 className="w-3.5 h-3.5 text-[#059669]" />
+                        <span>Connect Circle</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={loadOverviewAndInvites}
+                        className={`min-h-[42px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${subtleClass}`}
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${loadingOverview ? 'animate-spin' : ''}`} />
+                        <span>Sync</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="w-full lg:w-[300px] xl:w-[340px] shrink-0">
+                    <div className="aspect-[4/3] w-full rounded-2xl overflow-hidden border border-[#E6DFEC] bg-[#FAF8FC] shadow-xs">
+                      {!therapistHeroFailed ? (
+                        <img
+                          src={therapistHubImg}
+                          alt="Serene clinical coordination workspace with sunlit eucalyptus botanicals, timeline notes, and a softly glowing care-circle motif"
+                          className="w-full h-full object-cover"
+                          referrerPolicy="no-referrer"
+                          onError={() => setTherapistHeroFailed(true)}
+                        />
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#4A154B] to-[#059669] text-white">
+                          <Stethoscope className="w-8 h-8 text-[#6EE7B7] mb-2" />
+                          <span className="text-xs font-bold">Clinical Care &amp; Coordination Hub</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={loadOverviewAndInvites}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${subtleClass}`}
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${loadingOverview ? 'animate-spin' : ''}`} />
-                    <span>Refresh Data</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowAddPatientModal(true)}
-                    className="px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Add Patient</span>
-                  </button>
-                </div>
+              </section>
+
+              {/* 4-Metric Actionable Clinical Strip */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <button
+                  type="button"
+                  onClick={() => navigateSection('cases')}
+                  className={`${surfaceClass} rounded-2xl p-4 space-y-1 text-left cursor-pointer hover:border-[#059669]/60 transition-colors`}
+                >
+                  <div className={`text-xs font-semibold ${mutedClass}`}>Active Caseload</div>
+                  <div className="text-2xl font-extrabold tabular-nums">{totals.totalUsers}</div>
+                  <div className={`text-xs tabular-nums ${mutedClass}`}>{totals.activeJourneys} active journeys</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateSection('cases')}
+                  className={`${surfaceClass} rounded-2xl p-4 space-y-1 text-left cursor-pointer hover:border-[#059669]/60 transition-colors`}
+                >
+                  <div className={`text-xs font-semibold ${mutedClass}`}>Signups &amp; Requests</div>
+                  <div className="text-2xl font-extrabold tabular-nums text-[#059669]">
+                    {unconnectedSignedUpPatients.length + incomingConnections.length}
+                  </div>
+                  <div className={`text-xs tabular-nums ${mutedClass}`}>
+                    {unconnectedSignedUpPatients.length} signups · {incomingConnections.length} requests
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (attentionQueue[0]?.userId) openClientCare(attentionQueue[0].userId, 'logs');
+                    else navigateSection('cases');
+                  }}
+                  className={`${surfaceClass} rounded-2xl p-4 space-y-1 text-left cursor-pointer hover:border-[#059669]/60 transition-colors`}
+                >
+                  <div className={`text-xs font-semibold ${mutedClass}`}>Needs Review</div>
+                  <div className="text-2xl font-extrabold tabular-nums">
+                    {totals.unreviewedLogs + (totals.overdueFollowUpsCount ?? 0)}
+                  </div>
+                  <div className={`text-xs tabular-nums ${mutedClass}`}>
+                    {totals.unreviewedLogs} logs · {totals.overdueFollowUpsCount ?? 0} follow-ups
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateSection('case_details')}
+                  className={`${surfaceClass} rounded-2xl p-4 space-y-1 text-left cursor-pointer hover:border-[#059669]/60 transition-colors`}
+                >
+                  <div className={`text-xs font-semibold ${mutedClass}`}>Upcoming Reviews</div>
+                  <div className="text-2xl font-extrabold tabular-nums">{totals.upcomingReviewsCount ?? 0}</div>
+                  <div className={`text-xs tabular-nums ${mutedClass}`}>
+                    {totals.youthClientsCount ?? 0} youth safeguarding
+                  </div>
+                </button>
               </div>
 
-              {/* Pending Incoming Client Connection Requests right on Overview */}
+              {/* Conditional: Live Newly Signed-Up Patients Ready to Connect */}
+              {unconnectedSignedUpPatients.length > 0 && (
+                <section className={`${surfaceClass} rounded-2xl p-5 space-y-3`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <UserPlus className="w-4 h-4 text-[#059669]" />
+                      <h2 className="text-base font-bold">
+                        New Signed-Up Patients ({unconnectedSignedUpPatients.length})
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigateSection('cases')}
+                      className="text-xs font-bold text-[#059669] hover:underline cursor-pointer"
+                    >
+                      View All &rarr;
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                    {unconnectedSignedUpPatients.slice(0, 6).map(u => (
+                      <div key={u.id} className={`p-3.5 rounded-xl flex items-center justify-between gap-2.5 ${subtleClass}`}>
+                        <div className="min-w-0">
+                          <div className="font-bold text-sm truncate">{u.name}</div>
+                          <div className={`truncate ${mutedClass}`}>
+                            @{u.username} · {u.district}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={assigningUserId === u.id}
+                            onClick={() => handleAssignSignedUpPatient(u.id, u.name)}
+                            className="px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white font-bold cursor-pointer disabled:opacity-60"
+                          >
+                            {assigningUserId === u.id ? 'Adding...' : 'Add'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={assigningUserId === u.username}
+                            onClick={() => handleQuickInviteUser(u.username, u.name)}
+                            className={`px-2.5 py-1.5 rounded-lg font-semibold cursor-pointer ${surfaceClass}`}
+                          >
+                            Invite
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Conditional: Pending Incoming Client Connection Requests */}
               {incomingConnections.length > 0 && (
                 <section className={`${surfaceClass} rounded-2xl p-5 space-y-3`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-base font-bold">
-                      New Client Support Requests ({incomingConnections.length})
+                      Client Support Requests ({incomingConnections.length})
                     </h2>
                     <button
                       type="button"
                       onClick={() => navigateSection('cases')}
                       className="text-xs font-bold text-[#059669] hover:underline cursor-pointer"
                     >
-                      Manage Invites &amp; Cases &rarr;
+                      Manage Requests &rarr;
                     </button>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
@@ -2737,7 +3054,7 @@ export const TherapistDashboardView: React.FC = () => {
                       <div key={conn.id} className={`p-4 rounded-xl flex items-center justify-between gap-3 ${subtleClass}`}>
                         <div>
                           <div className="font-bold text-sm">{conn.clientName}</div>
-                          <div className={mutedClass}>Requested care connection · {conn.createdAt.split('T')[0]}</div>
+                          <div className={mutedClass}>{conn.createdAt.split('T')[0]}</div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           <button
@@ -2761,325 +3078,6 @@ export const TherapistDashboardView: React.FC = () => {
                 </section>
               )}
 
-              {/* Clean Single-Row KPI Metrics */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                {[
-                  { label: 'Signed-Up Users', value: totals.totalUsers, sub: `${totals.activeJourneys} active journeys` },
-                  { label: 'Journal & Voice Logs', value: totals.totalLogs, sub: `${totals.unreviewedLogs} awaiting review` },
-                  { label: 'Recovery Goals', value: totals.totalGoals, sub: `${totals.completedGoals} completed` },
-                  { label: 'Calendar Events', value: totals.totalEvents, sub: 'Synced Role 01 schedule' },
-                  { label: 'Unverified Substances', value: totals.unverifiedSubstances, sub: 'Clarification needed' },
-                ].map(kpi => (
-                  <div key={kpi.label} className={`${surfaceClass} rounded-2xl p-4 space-y-1`}>
-                    <div className={`text-xs font-semibold ${mutedClass}`}>{kpi.label}</div>
-                    <div className="text-2xl font-extrabold tabular-nums">{kpi.value}</div>
-                    <div className={`text-xs tabular-nums ${mutedClass}`}>{kpi.sub}</div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Caseload Clarity Board Bar */}
-              <div className={`${surfaceClass} rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs`}>
-                <div className={`p-3 rounded-xl flex items-center justify-between ${subtleClass}`}>
-                  <div>
-                    <div className={`font-semibold ${mutedClass}`}>Follow-Ups / Missed Items</div>
-                    <div className="text-lg font-extrabold tabular-nums mt-0.5">
-                      {totals.overdueFollowUpsCount ?? 0}
-                    </div>
-                  </div>
-                  <Clock className="w-5 h-5 text-[#059669]" />
-                </div>
-                <div className={`p-3 rounded-xl flex items-center justify-between ${subtleClass}`}>
-                  <div>
-                    <div className={`font-semibold ${mutedClass}`}>Upcoming Plan Reviews (7d)</div>
-                    <div className="text-lg font-extrabold tabular-nums mt-0.5">
-                      {totals.upcomingReviewsCount ?? 0}
-                    </div>
-                  </div>
-                  <CalendarIcon className="w-5 h-5 text-[#4A154B]" />
-                </div>
-                <div className={`p-3 rounded-xl flex items-center justify-between ${subtleClass}`}>
-                  <div>
-                    <div className={`font-semibold ${mutedClass}`}>Youth Safeguarding Caseload</div>
-                    <div className="text-lg font-extrabold tabular-nums mt-0.5">
-                      {totals.youthClientsCount ?? 0}
-                    </div>
-                  </div>
-                  <ShieldAlert className="w-5 h-5 text-amber-600" />
-                </div>
-              </div>
-
-              {/* Live Clinician Availability & Phone Verification Panel */}
-              <section className={`${surfaceClass} rounded-2xl p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs`}>
-                <form onSubmit={handleSaveAvailability} className="lg:col-span-7 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <div className="font-bold text-sm">Live Practice Availability Status</div>
-                      <p className={`text-[11px] ${mutedClass}`}>
-                        Broadcasts your real-time availability to Recover &amp; Rebuild users in the therapist directory.
-                      </p>
-                    </div>
-                    <div className="inline-flex p-1 rounded-xl gap-1 bg-black/5">
-                      {(['available', 'busy', 'offline'] as const).map(st => (
-                        <button
-                          key={st}
-                          type="button"
-                          onClick={() => setAvailStatus(st)}
-                          className={`px-3 py-1 rounded-lg capitalize font-bold cursor-pointer ${
-                            availStatus === st
-                              ? st === 'available'
-                                ? 'bg-[#059669] text-white'
-                                : st === 'busy'
-                                ? 'bg-amber-600 text-white'
-                                : 'bg-slate-700 text-white'
-                              : mutedClass
-                          }`}
-                        >
-                          {st}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <input
-                      type="text"
-                      value={availHours}
-                      onChange={e => setAvailHours(e.target.value)}
-                      placeholder="Hours (e.g. Mon-Sat, 9:30 AM - 5:30 PM)"
-                      className={`px-3 py-2 rounded-xl ${inputClass}`}
-                    />
-                    <input
-                      type="text"
-                      value={nextSlot}
-                      onChange={e => setNextSlot(e.target.value)}
-                      placeholder="Next open slot (e.g. Tomorrow 11:00 AM)"
-                      className={`px-3 py-2 rounded-xl ${inputClass}`}
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={savingAvail}
-                    className="px-4 py-2 rounded-xl bg-[#4A154B] hover:bg-[#3A103B] text-white font-bold cursor-pointer disabled:opacity-60"
-                  >
-                    {savingAvail ? 'Saving Availability...' : 'Update Directory Availability'}
-                  </button>
-                </form>
-
-                <form onSubmit={handleVerifyPhone} className={`lg:col-span-5 p-4 rounded-xl space-y-2.5 ${subtleClass}`}>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-sm">Verified Practice Phone</span>
-                    {serverAuthUser?.phoneVerified && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#059669]/15 text-[#059669]">
-                        Verified
-                      </span>
-                    )}
-                  </div>
-                  <input
-                    type="tel"
-                    value={therPhone}
-                    onChange={e => setTherPhone(e.target.value)}
-                    placeholder="+91 98470 00000"
-                    className={`w-full px-3 py-2 rounded-xl ${inputClass}`}
-                  />
-                  <div className="space-y-1 text-[11px]">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={confirmPhoneOwn}
-                        onChange={e => setConfirmPhoneOwn(e.target.checked)}
-                      />
-                      <span>Confirm official clinical ownership of this number</span>
-                    </label>
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={whatsappOptIn}
-                        onChange={e => setWhatsappOptIn(e.target.checked)}
-                      />
-                      <span>Allow external WhatsApp click-to-chat for signed-in users</span>
-                    </label>
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={verifyingPhone || !therPhone.trim()}
-                    className="px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold cursor-pointer disabled:opacity-60"
-                  >
-                    {verifyingPhone ? 'Verifying...' : 'Verify Contact Phone'}
-                  </button>
-                </form>
-              </section>
-
-              {/* Therapist Custom Access Codes & Admin Work Scope */}
-              <section className={`${surfaceClass} rounded-2xl p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs`}>
-                <div className="lg:col-span-7 space-y-3">
-                  <div>
-                    <div className="font-bold text-sm flex items-center gap-2">
-                      <KeyRound className="w-4 h-4 text-[#059669]" />
-                      <span>My Custom Quick-Access Codes</span>
-                    </div>
-                    <p className={`text-[11px] mt-0.5 ${mutedClass}`}>
-                      Standard <strong>iamtherapist</strong> quick access stays active, and you can add, edit, pause, or delete your own private clinic codes below.
-                    </p>
-                  </div>
-
-                  <form onSubmit={handleCreateAccessCode} className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                    <input
-                      type="text"
-                      value={newCodeLabel}
-                      onChange={e => setNewCodeLabel(e.target.value)}
-                      placeholder="Label (e.g. Morning Clinic)"
-                      required
-                      className={`sm:col-span-5 px-3 py-2 rounded-xl ${inputClass}`}
-                    />
-                    <input
-                      type="text"
-                      value={newCodeValue}
-                      onChange={e => setNewCodeValue(e.target.value)}
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      placeholder="Code (min 4 chars, no spaces)"
-                      required
-                      className={`sm:col-span-4 px-3 py-2 rounded-xl font-mono ${inputClass}`}
-                    />
-                    <button
-                      type="submit"
-                      disabled={savingAccessCode}
-                      className="sm:col-span-3 px-3 py-2 rounded-xl bg-[#4A154B] hover:bg-[#3A103B] disabled:opacity-60 text-white font-bold cursor-pointer"
-                    >
-                      {savingAccessCode ? 'Adding...' : 'Add Code'}
-                    </button>
-                  </form>
-
-                  {customAccessCodes.length === 0 ? (
-                    <div className={`p-3 rounded-xl ${subtleClass} ${mutedClass}`}>
-                      No custom codes added yet. Add one above anytime to sign in with your own code.
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {customAccessCodes.map(c => (
-                        <div key={c.id} className={`p-3 rounded-xl ${subtleClass} space-y-2`}>
-                          {editingCodeId === c.id ? (
-                            <div className="flex flex-wrap items-center gap-2">
-                              <input
-                                type="text"
-                                value={editCodeLabel}
-                                onChange={e => setEditCodeLabel(e.target.value)}
-                                className={`flex-1 min-w-[120px] px-2.5 py-1.5 rounded-lg ${inputClass}`}
-                                placeholder="Label"
-                              />
-                              <input
-                                type="text"
-                                value={editCodeValue}
-                                onChange={e => setEditCodeValue(e.target.value)}
-                                className={`flex-1 min-w-[120px] px-2.5 py-1.5 rounded-lg font-mono ${inputClass}`}
-                                placeholder="New code (optional)"
-                              />
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleUpdateAccessCode(c.id, {
-                                    label: editCodeLabel.trim() || c.label,
-                                    ...(editCodeValue.trim() ? { code: editCodeValue.trim().toLowerCase() } : {}),
-                                  })
-                                }
-                                className="px-3 py-1.5 rounded-lg bg-[#059669] text-white font-bold cursor-pointer"
-                              >
-                                Save
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingCodeId(null)}
-                                className={`px-2.5 py-1.5 rounded-lg font-semibold cursor-pointer ${surfaceClass}`}
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div>
-                                <div className="font-bold">
-                                  {c.label}{' '}
-                                  <span className="font-mono text-[11px] opacity-80">({c.code})</span>
-                                </div>
-                                <div className={`text-[11px] ${mutedClass}`}>
-                                  {c.active ? 'Active for portal sign-in' : 'Paused'} · Updated{' '}
-                                  {new Date(c.updatedAt || c.createdAt).toLocaleDateString()}
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => handleUpdateAccessCode(c.id, { active: !c.active })}
-                                  className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer ${surfaceClass}`}
-                                >
-                                  {c.active ? 'Pause' : 'Activate'}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setEditingCodeId(c.id);
-                                    setEditCodeLabel(c.label);
-                                    setEditCodeValue('');
-                                  }}
-                                  className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer ${surfaceClass}`}
-                                >
-                                  Edit
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteAccessCode(c.id)}
-                                  className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 font-bold cursor-pointer"
-                                >
-                                  Delete
-                                </button>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className={`lg:col-span-5 p-4 rounded-xl space-y-2.5 ${subtleClass}`}>
-                  <div className="font-bold text-sm">Work Scope &amp; Mutual Selection</div>
-                  <p className={`text-[11px] leading-relaxed ${mutedClass}`}>
-                    Patients and therapists choose each other directly via directory requests or invites — Admin never forces assignments.
-                  </p>
-                  <div className="space-y-1.5 text-xs pt-1">
-                    <div className="flex items-center justify-between">
-                      <span className={mutedClass}>Caseload Limit:</span>
-                      <span className="font-bold tabular-nums">
-                        {workScope?.maxActivePatients ?? 25} active patients
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className={mutedClass}>Direct Client Onboarding:</span>
-                      <span className="font-bold">
-                        {workScope?.allowDirectOnboarding !== false ? 'Allowed' : 'Paused by Admin'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className={mutedClass}>Private Clinical Notes:</span>
-                      <span className="font-bold">
-                        {workScope?.allowClinicalNotes !== false ? 'Enabled' : 'Restricted'}
-                      </span>
-                    </div>
-                    {workScope?.allowedSpecializations?.length ? (
-                      <div>
-                        <span className={mutedClass}>Approved Focus Areas: </span>
-                        <span className="font-semibold">
-                          {workScope.allowedSpecializations.join(', ')}
-                        </span>
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-              </section>
-
               {/* Adaptive Therapist Attention Engine Queue */}
               <TherapistAttentionPanel
                 items={attentionQueue}
@@ -3087,45 +3085,48 @@ export const TherapistDashboardView: React.FC = () => {
                 nightSurface={isNight}
               />
 
-              {/* Structured Real Client Journeys Table or Clean Empty State */}
+              {/* Active Caseload Quick Table */}
               <section className={`${surfaceClass} rounded-2xl overflow-hidden`}>
                 <div className="p-4 sm:p-5 border-b border-inherit flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-base font-bold">Active Client Journeys (Real Account Data)</h2>
-                    <p className={`text-xs ${mutedClass}`}>
-                      Select any user to manage their Recover &amp; Rebuild goals, calendar, daily logs, and substance notes.
-                    </p>
-                  </div>
+                  <h2 className="text-base font-bold">Active Client Caseload ({overviewUsers.length})</h2>
                   <div className="flex items-center gap-2">
                     <select
                       value={userFilter}
                       onChange={e => setUserFilter(e.target.value as 'all' | 'active' | 'needs_review')}
                       className={`px-3 py-2 rounded-xl text-xs font-semibold ${inputClass}`}
                     >
-                      <option value="all">All Signed-Up Users ({overviewUsers.length})</option>
-                      <option value="active">Active Journeys Only</option>
-                      <option value="needs_review">Needs Clinician Review</option>
+                      <option value="all">All Cases ({overviewUsers.length})</option>
+                      <option value="active">Active Journeys</option>
+                      <option value="needs_review">Needs Review</option>
                     </select>
+                    <button
+                      type="button"
+                      onClick={() => navigateSection('practice')}
+                      className={`px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${subtleClass}`}
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5 text-[#059669]" />
+                      <span className="hidden sm:inline">Practice Settings</span>
+                    </button>
                   </div>
                 </div>
 
                 {overviewUsers.length === 0 ? (
-                  <div className="p-10 text-center space-y-3">
-                    <div className={`w-12 h-12 rounded-2xl mx-auto flex items-center justify-center ${subtleClass}`}>
-                      <Users className="w-6 h-6 text-[#059669]" />
+                  <div className="p-8 text-center space-y-3">
+                    <div className={`w-11 h-11 rounded-2xl mx-auto flex items-center justify-center ${subtleClass}`}>
+                      <Users className="w-5 h-5 text-[#059669]" />
                     </div>
-                    <h3 className="text-base font-bold">No Role 01 User Signups Yet</h3>
-                    <p className={`text-xs max-w-md mx-auto leading-relaxed ${mutedClass}`}>
-                      ClearPath displays only genuine registered users — zero fabricated sample patients. When someone signs up and logs journals, goals, substances, or calendar plans in Recover &amp; Rebuild, their real journey appears here automatically.
+                    <h3 className="text-sm font-bold">No Connected Cases Yet</h3>
+                    <p className={`text-xs max-w-sm mx-auto ${mutedClass}`}>
+                      Add a newly signed-up patient above or onboard a client to begin.
                     </p>
-                    <div className="pt-2 flex flex-wrap justify-center gap-2.5">
+                    <div className="pt-1 flex flex-wrap justify-center gap-2.5">
                       <button
                         type="button"
                         onClick={() => setShowAddPatientModal(true)}
                         className="px-4 py-2 rounded-xl bg-[#4A154B] hover:bg-[#3A103B] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <UserPlus className="w-4 h-4 text-[#6EE7B7]" />
-                        <span>Onboard First Patient</span>
+                        <span>Add First Patient</span>
                       </button>
                       <button
                         type="button"
@@ -3147,11 +3148,10 @@ export const TherapistDashboardView: React.FC = () => {
                       <thead>
                         <tr className={subtleClass}>
                           <th className="py-3 px-4 font-bold">Client</th>
-                          <th className="py-3 px-4 font-bold">Substances</th>
                           <th className="py-3 px-4 font-bold">Journal Logs</th>
-                          <th className="py-3 px-4 font-bold">Role 01 Goals</th>
-                          <th className="py-3 px-4 font-bold">Calendar</th>
-                          <th className="py-3 px-4 font-bold text-right">Actions</th>
+                          <th className="py-3 px-4 font-bold">Goals</th>
+                          <th className="py-3 px-4 font-bold">Schedule</th>
+                          <th className="py-3 px-4 font-bold text-right">Quick Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-inherit">
@@ -3185,23 +3185,6 @@ export const TherapistDashboardView: React.FC = () => {
                                   @{u.username} · {u.district} · {AGE_LABELS[u.ageRange] || u.ageRange}
                                 </div>
                               </td>
-                              <td className="py-3.5 px-4">
-                                {u.substancesCount === 0 ? (
-                                  <span className={mutedClass}>None recorded</span>
-                                ) : (
-                                  <div>
-                                    <div className="font-semibold truncate max-w-[200px]">
-                                      {u.substanceNames[0]}
-                                      {u.substancesCount > 1 ? ` +${u.substancesCount - 1}` : ''}
-                                    </div>
-                                    {u.unverifiedSubstancesCount > 0 && (
-                                      <div className="text-[11px] font-bold text-amber-600 mt-0.5 tabular-nums">
-                                        {u.unverifiedSubstancesCount} unverified
-                                      </div>
-                                    )}
-                                  </div>
-                                )}
-                              </td>
                               <td className="py-3.5 px-4 tabular-nums">
                                 <div className="font-bold">{u.logsCount} entries</div>
                                 <div className={`text-[11px] mt-0.5 ${mutedClass}`}>
@@ -3218,7 +3201,7 @@ export const TherapistDashboardView: React.FC = () => {
                               </td>
                               <td className="py-3.5 px-4 tabular-nums">
                                 <div className="font-bold">
-                                  {u.completedGoalsCount}/{u.goalsCount} done ({goalPct}%)
+                                  {u.completedGoalsCount}/{u.goalsCount} ({goalPct}%)
                                 </div>
                                 <div className="w-24 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 mt-1.5 overflow-hidden">
                                   <div
@@ -3240,15 +3223,21 @@ export const TherapistDashboardView: React.FC = () => {
                                     onClick={() => openClientCare(u.id, 'logs')}
                                     className="px-3 py-1.5 rounded-lg bg-[#4A154B] hover:bg-[#3A103B] text-white font-bold text-[11px] cursor-pointer"
                                   >
-                                    Manage Role 01
+                                    Open Care
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openClientCare(u.id, 'goals')}
+                                    className={`px-2.5 py-1.5 rounded-lg font-semibold text-[11px] cursor-pointer ${subtleClass}`}
+                                  >
+                                    Plan
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => openClientCare(u.id, 'calendar')}
                                     className={`px-2.5 py-1.5 rounded-lg font-semibold text-[11px] cursor-pointer ${subtleClass}`}
-                                    title="Open Client Calendar"
                                   >
-                                    Calendar
+                                    Schedule
                                   </button>
                                   <button
                                     type="button"
@@ -3257,7 +3246,7 @@ export const TherapistDashboardView: React.FC = () => {
                                     title="Download or Print Patient Report"
                                   >
                                     <Download className="w-3 h-3" />
-                                    <span>Download Report</span>
+                                    <span>PDF</span>
                                   </button>
                                 </div>
                               </td>
@@ -3273,25 +3262,16 @@ export const TherapistDashboardView: React.FC = () => {
           )}
 
           {/* =========================================================
-              SECTIONS 3–6: CASE DETAILS / SUPPORT PLANS / MESSAGES / SCHEDULE & REPORTS
+              SECTION 3: UNIFIED PATIENT CARE WORKSPACE
           ========================================================= */}
-          {(section === 'case_details' ||
-            section === 'support_plans' ||
-            section === 'messages' ||
-            section === 'schedule_reports') && (
+          {section === 'case_details' && (
             <div className="space-y-5">
               {/* Top Client Selector & Profile Banner */}
               <div className={`${surfaceClass} rounded-2xl p-4 sm:p-5 space-y-4`}>
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div className="space-y-1">
                     <div className="text-xs font-bold uppercase tracking-wider text-[#059669]">
-                      {section === 'case_details'
-                        ? 'Case Details & Privacy Scope'
-                        : section === 'support_plans'
-                        ? 'Support Plans & Goals'
-                        : section === 'messages'
-                        ? 'Two-Way Messages & Requests'
-                        : 'Schedule, Referrals & Reports'}
+                      Patient Care Workspace
                     </div>
                     {clientBundle ? (
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -3304,7 +3284,7 @@ export const TherapistDashboardView: React.FC = () => {
                         </span>
                       </div>
                     ) : (
-                      <h1 className="text-xl font-bold">Select a Case to Begin</h1>
+                      <h1 className="text-xl font-bold">Select a Patient to Manage Care</h1>
                     )}
                   </div>
 
@@ -3328,11 +3308,20 @@ export const TherapistDashboardView: React.FC = () => {
                       <>
                         <button
                           type="button"
+                          disabled={aiAssistBusy}
+                          onClick={handleRunAiClinicianAssist}
+                          className="px-3 py-2 rounded-xl bg-[#4A154B] hover:bg-[#3A103B] disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-[#6EE7B7]" />
+                          <span>{aiAssistBusy ? 'Analyzing...' : 'AI Case Prep'}</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => setReportModalOpen(true)}
                           className="px-3 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                         >
                           <Download className="w-3.5 h-3.5" />
-                          <span>Export Summary Report</span>
+                          <span>Export PDF</span>
                         </button>
                         <button
                           type="button"
@@ -3345,7 +3334,7 @@ export const TherapistDashboardView: React.FC = () => {
                           className={`px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${subtleClass}`}
                         >
                           <Pencil className="w-3.5 h-3.5" />
-                          <span>Edit Profile</span>
+                          <span>Edit Info</span>
                         </button>
                       </>
                     )}
@@ -3365,12 +3354,12 @@ export const TherapistDashboardView: React.FC = () => {
 
                 {/* Patient Granular Consent & Withheld Categories Banner */}
                 {clientBundle && (
-                  <div className={`p-3.5 rounded-xl text-xs space-y-1.5 ${subtleClass}`}>
+                  <div className={`p-3 rounded-xl text-xs space-y-1 ${subtleClass}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-bold flex items-center gap-1.5">
                         <ShieldCheck className="w-4 h-4 text-[#059669]" />
                         <span>
-                          Shared With You:{' '}
+                          Consent Scope:{' '}
                           {clientBundle.activePermissions && clientBundle.activePermissions.length > 0
                             ? `${clientBundle.activePermissions.length}/10 categories authorized`
                             : 'Full connection active'}
@@ -3379,11 +3368,11 @@ export const TherapistDashboardView: React.FC = () => {
                             : ''}
                         </span>
                       </span>
-                      <span className={mutedClass}>Strictly controlled by patient privacy consent</span>
+                      <span className={mutedClass}>Patient-controlled privacy</span>
                     </div>
                     {clientBundle.withheldCategories && clientBundle.withheldCategories.length > 0 && (
                       <div className="text-amber-800 dark:text-amber-300 font-medium">
-                        Withheld by patient&apos;s privacy settings:{' '}
+                        Withheld by patient:{' '}
                         {clientBundle.withheldCategories
                           .map(c => PERMISSION_CATEGORY_META.find(m => m.id === c)?.label || c.replace(/_/g, ' '))
                           .join(', ')}
@@ -3395,7 +3384,7 @@ export const TherapistDashboardView: React.FC = () => {
                 {/* Youth / Minor Safeguarding Notice */}
                 {clientBundle?.profile.ageRange === 'youth' && (
                   <div
-                    className={`p-3.5 rounded-xl text-xs flex items-start gap-2.5 ${
+                    className={`p-3 rounded-xl text-xs flex items-start gap-2.5 ${
                       isNight
                         ? 'bg-amber-950/50 border border-amber-700/70 text-amber-200'
                         : 'bg-amber-50 border border-amber-200 text-amber-950'
@@ -3405,32 +3394,32 @@ export const TherapistDashboardView: React.FC = () => {
                     <div>
                       <div className="font-bold">Youth Safeguarding Protocol (13–17)</div>
                       <p className="mt-0.5 opacity-90">
-                        This user is in the Youth age group. Keep family boundaries respectful and use Childline (1098) or Tele-MANAS (14416) if urgent help is ever needed.
+                        Maintain respectful family boundaries. Urgent support: Childline 1098 · Tele-MANAS 14416.
                       </p>
                     </div>
                   </div>
                 )}
 
-                {/* Sub-Navigation Tabs inside Case Workspace */}
+                {/* Clean 6-Tab Clinical Chart Ribbon */}
                 {clientBundle && (
                   <div className="flex flex-wrap gap-1.5 pt-2 border-t border-inherit">
                     {(
                       [
                         {
                           id: 'logs',
-                          label: 'Progress Logs & Journals',
+                          label: 'Logs & Review',
                           count: clientBundle.dailyLogs.length,
                           icon: BookOpen,
                         },
                         {
                           id: 'goals',
-                          label: 'Goals & Support Plan',
+                          label: 'Goals & Care Plan',
                           count: clientBundle.goals.length,
                           icon: Target,
                         },
                         {
                           id: 'calendar',
-                          label: 'Calendar & Schedule',
+                          label: 'Schedule & Visits',
                           count: clientBundle.calendarEvents.length,
                           icon: CalendarIcon,
                         },
@@ -3442,13 +3431,13 @@ export const TherapistDashboardView: React.FC = () => {
                         },
                         {
                           id: 'clinical_vault',
-                          label: 'Clinical Notes, Follow-Ups & AI',
+                          label: 'Notes & Referrals',
                           count: (clientBundle.clinicalNotes?.length || 0) + (clientBundle.referrals?.length || 0),
                           icon: FileLock2,
                         },
                         {
                           id: 'care_tools',
-                          label: 'Assignments & Messages',
+                          label: 'Messages & Homework',
                           count: clientBundle.assignments.length + clientBundle.messages.length,
                           icon: MessageSquare,
                         },
@@ -3486,11 +3475,11 @@ export const TherapistDashboardView: React.FC = () => {
               {!clientBundle ? (
                 <div className={`${surfaceClass} rounded-2xl p-10 text-center space-y-3`}>
                   <Stethoscope className="w-8 h-8 text-[#059669] mx-auto" />
-                  <h2 className="text-base font-bold">No Client Selected</h2>
+                  <h2 className="text-base font-bold">No Patient Selected</h2>
                   <p className={`text-xs max-w-md mx-auto ${mutedClass}`}>
                     {overviewUsers.length === 0
-                      ? 'No users have signed up yet. Onboard a patient manually or wait for real user signups.'
-                      : 'Choose any Role 01 client from the roster or dropdown above.'}
+                      ? 'Onboard a patient manually or add a signed-up patient from Patients & Signups.'
+                      : 'Choose any connected patient from the roster or selector above.'}
                   </p>
                   <button
                     type="button"
@@ -3498,13 +3487,12 @@ export const TherapistDashboardView: React.FC = () => {
                     className="px-4 py-2 rounded-xl bg-[#059669] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <UserPlus className="w-4 h-4" />
-                    <span>Onboard Patient</span>
+                    <span>Add Patient</span>
                   </button>
                 </div>
               ) : (
                 <>
-                  {/* COMPACT AI RECOMMENDATION BAR (REQUIRES CLINICIAN APPROVAL) */}
-                  {aiAssistResult?.compactRecommendationBar ? (
+                  {aiAssistResult?.compactRecommendationBar && (
                     <CompactAiRecommendationBarView
                       bar={aiAssistResult.compactRecommendationBar}
                       onDraftPlanProposal={() => {
@@ -3523,24 +3511,6 @@ export const TherapistDashboardView: React.FC = () => {
                       onOpenClinicalVault={() => setClientSubTab('clinical_vault')}
                       nightSurface={isNight}
                     />
-                  ) : (
-                    <div className={`${surfaceClass} rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs`}>
-                      <div className="flex items-center gap-2">
-                        <Sparkles className="w-4 h-4 text-[#059669] shrink-0" />
-                        <span>
-                          <strong>Compact Case Decision Support:</strong> Analyze recent logs, overdue steps, and gaps before planning adjustments.
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={aiAssistBusy}
-                        onClick={handleRunAiClinicianAssist}
-                        className="px-3.5 py-2 rounded-xl bg-[#4A154B] hover:bg-[#3A103B] disabled:opacity-60 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Sparkles className="w-3.5 h-3.5 text-[#6EE7B7]" />
-                        <span>{aiAssistBusy ? 'Analyzing Case...' : 'Run Compact Case Assist'}</span>
-                      </button>
-                    </div>
                   )}
 
                   {/* SUB-TAB A: PROGRESS LOGS & JOURNAL ENTRIES */}
@@ -5754,26 +5724,193 @@ export const TherapistDashboardView: React.FC = () => {
           )}
 
           {/* =========================================================
-              SECTION 2: MY CASES (ACCEPTED CONNECTIONS + INVITE CODES)
+              SECTION 2: PATIENTS, SIGNUPS & INVITES
           ========================================================= */}
           {section === 'cases' && (
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h1 className="text-2xl font-bold">My Cases &amp; Connection Invites</h1>
-                  <p className={`text-sm mt-1 ${mutedClass}`}>
-                    Review your active cases, accept incoming support requests, or create a 14-day connection code.
-                  </p>
+                  <h1 className="text-2xl font-bold">Patients &amp; Signups</h1>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAddPatientModal(true)}
-                  className="px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer self-start"
-                >
-                  <UserPlus className="w-4 h-4" />
-                  <span>Onboard / Add Patient</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2 self-start">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddPatientModal(true)}
+                    className="px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    <span>Add Patient</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowInviteForm(v => !v)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                      showInviteForm ? 'bg-[#4A154B] text-white' : surfaceClass
+                    }`}
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>{showInviteForm ? 'Hide Invite Form' : 'Generate Invite Code'}</span>
+                  </button>
+                </div>
               </div>
+
+              {/* Collapsible Client Invite Code Generator */}
+              {showInviteForm && (
+                <form onSubmit={handleCreateInvite} className={`${surfaceClass} rounded-2xl p-5 space-y-4 text-xs`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h2 className="text-base font-bold">Generate Confidential Client Invite Code</h2>
+                      <p className={`text-xs mt-0.5 ${mutedClass}`}>
+                        14-day code for a client to link their personal account with explicit privacy boundaries.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowInviteForm(false)}
+                      className={`p-1.5 rounded-lg cursor-pointer ${mutedClass}`}
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1">Client Handle, Email, or Phone *</label>
+                      <input
+                        type="text"
+                        value={inviteContact}
+                        onChange={e => setInviteContact(e.target.value)}
+                        placeholder="e.g. client_username or name@example.org"
+                        required
+                        className={`w-full px-3 py-2 rounded-xl ${inputClass}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Purpose Summary</label>
+                      <input
+                        type="text"
+                        value={invitePurpose}
+                        onChange={e => setInvitePurpose(e.target.value)}
+                        className={`w-full px-3 py-2 rounded-xl ${inputClass}`}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="font-semibold">Requested Permissions</div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                      {PERMISSION_CATEGORY_META.map(meta => (
+                        <label key={meta.id} className="inline-flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={invitePerms.includes(meta.id)}
+                            onChange={() =>
+                              setInvitePerms(prev =>
+                                prev.includes(meta.id) ? prev.filter(c => c !== meta.id) : [...prev, meta.id]
+                              )
+                            }
+                          />
+                          <span>{meta.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl bg-[#4A154B] hover:bg-[#3A103B] text-white font-bold cursor-pointer"
+                  >
+                    Create Time-Limited Invite Code
+                  </button>
+                </form>
+              )}
+
+              {/* Incoming Client Requests (only when present) */}
+              {incomingConnections.length > 0 && (
+                <section className={`${surfaceClass} rounded-2xl p-5 space-y-3 text-xs`}>
+                  <h2 className="text-sm font-bold">Incoming Client Support Requests ({incomingConnections.length})</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {incomingConnections.map(conn => (
+                      <div key={conn.id} className={`p-3.5 rounded-xl flex items-center justify-between gap-2 ${subtleClass}`}>
+                        <div>
+                          <div className="font-bold text-sm">{conn.clientName}</div>
+                          <div className={mutedClass}>Requested {conn.createdAt.split('T')[0]}</div>
+                        </div>
+                        <div className="flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleRespondIncoming(conn.id, 'accept')}
+                            className="px-3 py-1.5 rounded-lg bg-[#059669] text-white font-bold cursor-pointer"
+                          >
+                            Accept
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRespondIncoming(conn.id, 'decline')}
+                            className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${surfaceClass}`}
+                          >
+                            Decline
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Live Signed-Up Recover Users awaiting connection */}
+              <section className={`${surfaceClass} rounded-2xl p-5 space-y-3`}>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold flex items-center gap-2">
+                    <UserPlus className="w-4 h-4 text-[#059669]" />
+                    <span>Live Signed-Up Patients ({unconnectedSignedUpPatients.length})</span>
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={loadOverviewAndInvites}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${subtleClass}`}
+                  >
+                    <RefreshCw className={`w-3 h-3 ${loadingOverview ? 'animate-spin' : ''}`} />
+                    <span>Refresh</span>
+                  </button>
+                </div>
+                {unconnectedSignedUpPatients.length === 0 ? (
+                  <p className={`text-xs ${mutedClass}`}>
+                    All signed-up patients are connected in your caseload.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                    {unconnectedSignedUpPatients.map(u => (
+                      <div key={u.id} className={`p-3.5 rounded-xl flex items-center justify-between gap-2.5 ${subtleClass}`}>
+                        <div className="min-w-0">
+                          <div className="font-bold text-sm truncate">{u.name}</div>
+                          <div className={`truncate ${mutedClass}`}>
+                            @{u.username} · {u.district}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={assigningUserId === u.id}
+                            onClick={() => handleAssignSignedUpPatient(u.id, u.name)}
+                            className="px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white font-bold cursor-pointer disabled:opacity-60"
+                          >
+                            {assigningUserId === u.id ? 'Adding...' : 'Add'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={assigningUserId === u.username}
+                            onClick={() => handleQuickInviteUser(u.username, u.name)}
+                            className={`px-2.5 py-1.5 rounded-lg font-semibold cursor-pointer ${surfaceClass}`}
+                          >
+                            Invite
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
 
               <div className={`${surfaceClass} rounded-2xl p-4 flex items-center gap-3`}>
                 <Search className={`w-4 h-4 ${mutedClass}`} />
@@ -5781,15 +5918,15 @@ export const TherapistDashboardView: React.FC = () => {
                   type="text"
                   value={rosterSearch}
                   onChange={e => setRosterSearch(e.target.value)}
-                  placeholder="Search registered users by name, username, district, or substance..."
+                  placeholder="Filter active caseload by name, username, or district..."
                   className={`flex-1 px-3 py-2 rounded-xl text-xs ${inputClass}`}
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {filteredRoster.length === 0 ? (
-                  <div className={`${surfaceClass} md:col-span-2 rounded-2xl p-10 text-center text-xs`}>
-                    <p className={mutedClass}>No registered Role 01 users found.</p>
+                  <div className={`${surfaceClass} md:col-span-2 rounded-2xl p-8 text-center text-xs`}>
+                    <p className={mutedClass}>No active caseload patients yet.</p>
                   </div>
                 ) : (
                   filteredRoster.map(u => (
@@ -5829,7 +5966,21 @@ export const TherapistDashboardView: React.FC = () => {
                           onClick={() => openClientCare(u.id, 'logs')}
                           className="px-3.5 py-2 rounded-xl bg-[#4A154B] text-white font-bold cursor-pointer"
                         >
-                          Open Role 01 Care
+                          Open Care
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openClientCare(u.id, 'goals')}
+                          className={`px-3 py-2 rounded-xl font-semibold cursor-pointer ${subtleClass}`}
+                        >
+                          Plan
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openClientCare(u.id, 'calendar')}
+                          className={`px-3 py-2 rounded-xl font-semibold cursor-pointer ${subtleClass}`}
+                        >
+                          Schedule
                         </button>
                         <button
                           type="button"
@@ -5837,7 +5988,7 @@ export const TherapistDashboardView: React.FC = () => {
                           className="px-3 py-2 rounded-xl bg-[#059669]/15 text-[#059669] hover:bg-[#059669]/25 font-bold inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Download className="w-3.5 h-3.5" />
-                          <span>Download Report</span>
+                          <span>PDF</span>
                         </button>
                         <button
                           type="button"
@@ -5852,7 +6003,7 @@ export const TherapistDashboardView: React.FC = () => {
                           className={`px-3 py-2 rounded-xl font-semibold inline-flex items-center gap-1 cursor-pointer ${subtleClass}`}
                         >
                           <Pencil className="w-3.5 h-3.5" />
-                          <span>Edit Details</span>
+                          <span>Edit</span>
                         </button>
                       </div>
                     </div>
@@ -5860,102 +6011,13 @@ export const TherapistDashboardView: React.FC = () => {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pt-2">
-              <form onSubmit={handleCreateInvite} className={`lg:col-span-6 ${surfaceClass} rounded-2xl p-6 space-y-4 text-xs`}>
-                <div>
-                  <h2 className="text-base font-bold">Generate Confidential Client Invite Code</h2>
-                  <p className={`text-xs mt-0.5 ${mutedClass}`}>
-                    Create a 14-day code for a client to link their personal account with explicit permission boundaries.
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block font-semibold mb-1">Client Handle, Email, or Phone *</label>
-                  <input
-                    type="text"
-                    value={inviteContact}
-                    onChange={e => setInviteContact(e.target.value)}
-                    placeholder="e.g. client_username or name@example.org"
-                    required
-                    className={`w-full px-3 py-2.5 rounded-xl ${inputClass}`}
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold mb-1">Purpose Summary</label>
-                  <input
-                    type="text"
-                    value={invitePurpose}
-                    onChange={e => setInvitePurpose(e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl ${inputClass}`}
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="font-semibold">Requested Permissions</div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {PERMISSION_CATEGORY_META.map(meta => (
-                      <label key={meta.id} className="inline-flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={invitePerms.includes(meta.id)}
-                          onChange={() =>
-                            setInvitePerms(prev =>
-                              prev.includes(meta.id) ? prev.filter(c => c !== meta.id) : [...prev, meta.id]
-                            )
-                          }
-                        />
-                        <span>{meta.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full py-2.5 rounded-xl bg-[#4A154B] hover:bg-[#3A103B] text-white font-bold cursor-pointer"
-                >
-                  Create Time-Limited Invite Code
-                </button>
-              </form>
-
-              <div className="lg:col-span-6 space-y-4">
-                {incomingConnections.length > 0 && (
-                  <section className={`${surfaceClass} rounded-2xl p-5 space-y-3 text-xs`}>
-                    <h3 className="text-sm font-bold">Incoming Client Connection Requests</h3>
-                    {incomingConnections.map(conn => (
-                      <div key={conn.id} className={`p-3.5 rounded-xl flex items-center justify-between gap-2 ${subtleClass}`}>
-                        <div>
-                          <div className="font-bold">{conn.clientName}</div>
-                          <div className={mutedClass}>Requested {conn.createdAt.split('T')[0]}</div>
-                        </div>
-                        <div className="flex gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleRespondIncoming(conn.id, 'accept')}
-                            className="px-3 py-1.5 rounded-lg bg-[#059669] text-white font-bold cursor-pointer"
-                          >
-                            Accept
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleRespondIncoming(conn.id, 'decline')}
-                            className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${surfaceClass}`}
-                          >
-                            Decline
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </section>
-                )}
-
+              {(invitations.length > 0 || showInviteForm) && (
                 <section className={`${surfaceClass} rounded-2xl p-5 space-y-3 text-xs`}>
                   <h3 className="text-sm font-bold">Sent Invitations ({invitations.length})</h3>
                   {invitations.length === 0 ? (
-                    <p className={mutedClass}>No active invitations generated yet.</p>
+                    <p className={mutedClass}>No invitations generated yet.</p>
                   ) : (
-                    <div className="space-y-2.5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                       {invitations.map(inv => (
                         <div key={inv.id} className={`p-3.5 rounded-xl flex items-center justify-between gap-2 ${subtleClass}`}>
                           <div className="min-w-0">
@@ -5981,16 +6043,332 @@ export const TherapistDashboardView: React.FC = () => {
                     </div>
                   )}
                 </section>
-              </div>
-            </div>
+              )}
             </div>
           )}
 
           {section === 'connect' && (
             <CoordinationConnectView activeWorkspace="therapist" />
           )}
+
+          {/* =========================================================
+              SECTION 5: PRACTICE SETTINGS & ACCESS CODES
+          ========================================================= */}
+          {section === 'practice' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-2xl font-bold">Practice &amp; Directory Settings</h1>
+                  <p className={`text-xs mt-0.5 ${mutedClass}`}>
+                    Manage live directory availability, verified practice contact number, quick sign-in codes, and clinical scope.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={loadOverviewAndInvites}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer self-start ${subtleClass}`}
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingOverview ? 'animate-spin' : ''}`} />
+                  <span>Sync Settings</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs">
+                <form onSubmit={handleSaveAvailability} className={`lg:col-span-7 ${surfaceClass} rounded-2xl p-5 space-y-3`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-sm">Availability Status</div>
+                      <p className={`text-[11px] ${mutedClass}`}>
+                        Synced live in the therapist directory.
+                      </p>
+                    </div>
+                    <div className="inline-flex p-1 rounded-xl gap-1 bg-black/5">
+                      {(['available', 'busy', 'offline'] as const).map(st => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => setAvailStatus(st)}
+                          className={`px-3 py-1 rounded-lg capitalize font-bold cursor-pointer ${
+                            availStatus === st
+                              ? st === 'available'
+                                ? 'bg-[#059669] text-white'
+                                : st === 'busy'
+                                ? 'bg-amber-600 text-white'
+                                : 'bg-slate-700 text-white'
+                              : mutedClass
+                          }`}
+                        >
+                          {st}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input
+                      type="text"
+                      value={availHours}
+                      onChange={e => setAvailHours(e.target.value)}
+                      placeholder="Hours (e.g. Mon-Sat, 9:30 AM - 5:30 PM)"
+                      className={`px-3 py-2 rounded-xl ${inputClass}`}
+                    />
+                    <input
+                      type="text"
+                      value={nextSlot}
+                      onChange={e => setNextSlot(e.target.value)}
+                      placeholder="Next open slot (e.g. Tomorrow 11:00 AM)"
+                      className={`px-3 py-2 rounded-xl ${inputClass}`}
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={savingAvail}
+                    className="px-4 py-2 rounded-xl bg-[#4A154B] hover:bg-[#3A103B] text-white font-bold cursor-pointer disabled:opacity-60"
+                  >
+                    {savingAvail ? 'Saving Availability...' : 'Update Directory Availability'}
+                  </button>
+                </form>
+
+                <form onSubmit={handleVerifyPhone} className={`lg:col-span-5 ${surfaceClass} rounded-2xl p-5 space-y-2.5`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-sm">Verified Practice Phone</span>
+                    {serverAuthUser?.phoneVerified && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#059669]/15 text-[#059669]">
+                        Verified
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="tel"
+                    value={therPhone}
+                    onChange={e => setTherPhone(e.target.value)}
+                    placeholder="+91 98470 00000"
+                    className={`w-full px-3 py-2 rounded-xl ${inputClass}`}
+                  />
+                  <div className="space-y-1 text-[11px]">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={confirmPhoneOwn}
+                        onChange={e => setConfirmPhoneOwn(e.target.checked)}
+                      />
+                      <span>Confirm official clinical ownership of this number</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={whatsappOptIn}
+                        onChange={e => setWhatsappOptIn(e.target.checked)}
+                      />
+                      <span>Allow external WhatsApp click-to-chat for signed-in users</span>
+                    </label>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={verifyingPhone || !therPhone.trim()}
+                    className="px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold cursor-pointer disabled:opacity-60"
+                  >
+                    {verifyingPhone ? 'Verifying...' : 'Verify Contact Phone'}
+                  </button>
+                </form>
+
+                <div className={`lg:col-span-7 ${surfaceClass} rounded-2xl p-5 space-y-3`}>
+                  <div className="font-bold text-sm flex items-center gap-2">
+                    <KeyRound className="w-4 h-4 text-[#059669]" />
+                    <span>Custom Access Codes</span>
+                  </div>
+
+                  <form onSubmit={handleCreateAccessCode} className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input
+                      type="text"
+                      value={newCodeLabel}
+                      onChange={e => setNewCodeLabel(e.target.value)}
+                      placeholder="Label (e.g. Morning Clinic)"
+                      required
+                      className={`sm:col-span-5 px-3 py-2 rounded-xl ${inputClass}`}
+                    />
+                    <input
+                      type="text"
+                      value={newCodeValue}
+                      onChange={e => setNewCodeValue(e.target.value)}
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      placeholder="Code (min 4 chars, no spaces)"
+                      required
+                      className={`sm:col-span-4 px-3 py-2 rounded-xl font-mono ${inputClass}`}
+                    />
+                    <button
+                      type="submit"
+                      disabled={savingAccessCode}
+                      className="sm:col-span-3 px-3 py-2 rounded-xl bg-[#4A154B] hover:bg-[#3A103B] disabled:opacity-60 text-white font-bold cursor-pointer"
+                    >
+                      {savingAccessCode ? 'Adding...' : 'Add Code'}
+                    </button>
+                  </form>
+
+                  {customAccessCodes.length === 0 ? (
+                    <div className={`p-3 rounded-xl ${subtleClass} ${mutedClass}`}>
+                      No custom codes added yet. Add one above anytime to sign in with your own code.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {customAccessCodes.map(c => (
+                        <div key={c.id} className={`p-3 rounded-xl ${subtleClass} space-y-2`}>
+                          {editingCodeId === c.id ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input
+                                type="text"
+                                value={editCodeLabel}
+                                onChange={e => setEditCodeLabel(e.target.value)}
+                                className={`flex-1 min-w-[120px] px-2.5 py-1.5 rounded-lg ${inputClass}`}
+                                placeholder="Label"
+                              />
+                              <input
+                                type="text"
+                                value={editCodeValue}
+                                onChange={e => setEditCodeValue(e.target.value)}
+                                className={`flex-1 min-w-[120px] px-2.5 py-1.5 rounded-lg font-mono ${inputClass}`}
+                                placeholder="New code (optional)"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleUpdateAccessCode(c.id, {
+                                    label: editCodeLabel.trim() || c.label,
+                                    ...(editCodeValue.trim() ? { code: editCodeValue.trim().toLowerCase() } : {}),
+                                  })
+                                }
+                                className="px-3 py-1.5 rounded-lg bg-[#059669] text-white font-bold cursor-pointer"
+                              >
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingCodeId(null)}
+                                className={`px-2.5 py-1.5 rounded-lg font-semibold cursor-pointer ${surfaceClass}`}
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div>
+                                <div className="font-bold">
+                                  {c.label}{' '}
+                                  <span className="font-mono text-[11px] opacity-80">({c.code})</span>
+                                </div>
+                                <div className={`text-[11px] ${mutedClass}`}>
+                                  {c.active ? 'Active for portal sign-in' : 'Paused'} · Updated{' '}
+                                  {new Date(c.updatedAt || c.createdAt).toLocaleDateString()}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateAccessCode(c.id, { active: !c.active })}
+                                  className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer ${surfaceClass}`}
+                                >
+                                  {c.active ? 'Pause' : 'Activate'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingCodeId(c.id);
+                                    setEditCodeLabel(c.label);
+                                    setEditCodeValue('');
+                                  }}
+                                  className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer ${surfaceClass}`}
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteAccessCode(c.id)}
+                                  className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 font-bold cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className={`lg:col-span-5 ${surfaceClass} rounded-2xl p-5 space-y-2.5`}>
+                  <div className="font-bold text-sm">Practice Scope</div>
+                  <div className="space-y-2 text-xs pt-1">
+                    <div className="flex items-center justify-between">
+                      <span className={mutedClass}>Caseload Limit:</span>
+                      <span className="font-bold tabular-nums">
+                        {workScope?.maxActivePatients ?? 25} active patients
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className={mutedClass}>Direct Client Onboarding:</span>
+                      <span className="font-bold">
+                        {workScope?.allowDirectOnboarding !== false ? 'Allowed' : 'Paused by Admin'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className={mutedClass}>Private Clinical Notes:</span>
+                      <span className="font-bold">
+                        {workScope?.allowClinicalNotes !== false ? 'Enabled' : 'Restricted'}
+                      </span>
+                    </div>
+                    {workScope?.allowedSpecializations?.length ? (
+                      <div>
+                        <span className={mutedClass}>Approved Focus Areas: </span>
+                        <span className="font-semibold">
+                          {workScope.allowedSpecializations.join(', ')}
+                        </span>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </main>
       </div>
+
+      {/* Mobile Bottom Quick Thumb Bar for Therapist Role */}
+      {isApproved && (
+        <nav
+          aria-label="Therapist mobile bar"
+          className={`md:hidden fixed bottom-0 left-0 right-0 z-30 h-14 border-t grid grid-cols-5 items-center px-1 ${
+            reportModalOpen ? 'print:hidden ' : ''
+          }${isNight ? 'bg-[#160F1E]/95 border-[#342444]' : 'bg-white/95 border-[#E6DFEC]'}`}
+        >
+          {[
+            { id: 'overview' as const, label: 'Overview', Icon: LayoutGrid },
+            { id: 'cases' as const, label: 'Patients', Icon: Users },
+            { id: 'case_details' as const, label: 'Care', Icon: BookOpen },
+            { id: 'connect' as const, label: 'Connect', Icon: Share2 },
+            { id: 'practice' as const, label: 'Settings', Icon: SlidersHorizontal },
+          ].map(slot => {
+            const SlotIcon = slot.Icon;
+            const active = section === slot.id;
+            return (
+              <button
+                key={slot.id}
+                type="button"
+                onClick={() => navigateSection(slot.id)}
+                className={`min-w-0 w-full min-h-[44px] px-0.5 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold cursor-pointer ${
+                  active ? 'text-[#059669]' : mutedClass
+                }`}
+              >
+                <SlotIcon className="w-4 h-4 shrink-0" />
+                <span className="truncate max-w-full leading-tight">{slot.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
 
       {/* Modal: Onboard / Add Patient */}
       {showAddPatientModal && (

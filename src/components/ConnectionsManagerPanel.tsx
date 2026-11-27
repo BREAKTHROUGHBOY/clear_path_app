@@ -9,10 +9,9 @@ import type {
 import { AuthModal } from './AuthModal';
 import {
   Check,
-  Link2,
   Lock,
+  MessageSquare,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
   UserCheck,
   UserPlus,
@@ -23,17 +22,6 @@ interface ConnectionsManagerPanelProps {
   activeWorkspace: WorkspaceRoleTag;
   onStartDirectChat?: (peerId: string) => void;
 }
-
-const SCOPE_LABELS: Array<{ key: CoordinationScopeKey; label: string; desc: string }> = [
-  { key: 'direct_messages', label: 'Direct Messages', desc: 'Private 1-to-1 ClearPath Connect messages' },
-  { key: 'shared_goals', label: 'Shared Goals', desc: 'Agreed goals inside shared coordination spaces' },
-  { key: 'followup_schedule', label: 'Follow-Up Schedule', desc: 'Check-in dates and shared reminders' },
-  { key: 'assigned_tasks', label: 'Assigned Tasks', desc: 'Action tasks shared across your circle' },
-  { key: 'approved_updates', label: 'Approved Updates', desc: 'Summaries you choose to share' },
-  { key: 'progress_summaries', label: 'Progress Summaries', desc: 'High-level milestone notes' },
-  { key: 'community_contributions', label: 'Selected Contributions', desc: 'Feedback or needs you target to them' },
-  { key: 'programme_coordination', label: 'Programme Coordination', desc: 'Shared campus or district initiatives' },
-];
 
 const WORKSPACE_LABELS: Record<WorkspaceRoleTag, string> = {
   personal: 'Recover & Rebuild',
@@ -51,6 +39,28 @@ const ALLOWED_TARGETS_BY_WORKSPACE: Record<WorkspaceRoleTag, WorkspaceRoleTag[]>
   therapist: ['personal', 'supporter', 'community'],
 };
 
+const SIMPLE_SHARING_GROUPS: Array<{
+  id: 'chat' | 'goals' | 'updates';
+  label: string;
+  scopes: CoordinationScopeKey[];
+}> = [
+  {
+    id: 'chat',
+    label: 'Direct Messages',
+    scopes: ['direct_messages'],
+  },
+  {
+    id: 'goals',
+    label: 'Goals & Follow-Ups',
+    scopes: ['shared_goals', 'followup_schedule', 'assigned_tasks'],
+  },
+  {
+    id: 'updates',
+    label: 'Progress & Updates',
+    scopes: ['approved_updates', 'progress_summaries', 'community_contributions', 'programme_coordination'],
+  },
+];
+
 export const ConnectionsManagerPanel: React.FC<ConnectionsManagerPanelProps> = ({
   activeWorkspace,
   onStartDirectChat,
@@ -61,21 +71,11 @@ export const ConnectionsManagerPanel: React.FC<ConnectionsManagerPanelProps> = (
   const [searchQ, setSearchQ] = useState('');
   const [workspaceFilter, setWorkspaceFilter] = useState<string>('all');
   const [loading, setLoading] = useState(false);
+  const [requestingUserId, setRequestingUserId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
-  // Request composer modal/inline drawer
-  const [selectedRecipient, setSelectedRecipient] = useState<CoordinationDirectoryParticipant | null>(null);
-  const [requestPurpose, setRequestPurpose] = useState('');
-  const [requestedScopes, setRequestedScopes] = useState<CoordinationScopeKey[]>([
-    'direct_messages',
-    'shared_goals',
-    'approved_updates',
-  ]);
-  const [submitting, setSubmitting] = useState(false);
-
-  // Scope editing
   const [editingScopesFor, setEditingScopesFor] = useState<string | null>(null);
   const [draftScopes, setDraftScopes] = useState<CoordinationScopeKey[]>([]);
 
@@ -122,10 +122,9 @@ export const ConnectionsManagerPanel: React.FC<ConnectionsManagerPanelProps> = (
       )
   );
 
-  const handleSendRequest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedRecipient || !serverAuthToken) return;
-    setSubmitting(true);
+  const handleQuickConnect = async (person: CoordinationDirectoryParticipant) => {
+    if (!serverAuthToken) return;
+    setRequestingUserId(person.id);
     setErrorMsg(null);
     setInfoMsg(null);
     try {
@@ -136,26 +135,24 @@ export const ConnectionsManagerPanel: React.FC<ConnectionsManagerPanelProps> = (
           Authorization: `Bearer ${serverAuthToken}`,
         },
         body: JSON.stringify({
-          recipientId: selectedRecipient.id,
+          recipientId: person.id,
           requesterWorkspace: activeWorkspace,
-          recipientWorkspace: selectedRecipient.workspaceRole,
-          purpose: requestPurpose.trim(),
-          requestedScopes,
+          recipientWorkspace: person.workspaceRole,
+          purpose: `${WORKSPACE_LABELS[activeWorkspace]} connection`,
+          requestedScopes: ['direct_messages', 'shared_goals', 'approved_updates'],
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.error || 'Could not send connection request.');
+        setErrorMsg(data.error || 'Could not send request.');
       } else {
-        setInfoMsg(`Connection request sent to ${selectedRecipient.name}.`);
-        setSelectedRecipient(null);
-        setRequestPurpose('');
+        setInfoMsg(`Request sent to ${person.name}.`);
         await loadData();
       }
     } catch {
-      setErrorMsg('Network error while sending connection request.');
+      setErrorMsg('Network error while sending request.');
     } finally {
-      setSubmitting(false);
+      setRequestingUserId(null);
     }
   };
 
@@ -172,9 +169,9 @@ export const ConnectionsManagerPanel: React.FC<ConnectionsManagerPanelProps> = (
     });
     const data = await res.json();
     if (!res.ok) {
-      setErrorMsg(data.error || 'Failed to update connection request.');
+      setErrorMsg(data.error || 'Could not update request.');
     } else {
-      setInfoMsg(decision === 'accept' ? 'Connection approved.' : 'Connection declined.');
+      setInfoMsg(decision === 'accept' ? 'Connected.' : 'Request declined.');
       await loadData();
     }
   };
@@ -192,10 +189,10 @@ export const ConnectionsManagerPanel: React.FC<ConnectionsManagerPanelProps> = (
     });
     const data = await res.json();
     if (!res.ok) {
-      setErrorMsg(data.error || 'Could not update sharing permissions.');
+      setErrorMsg(data.error || 'Could not update sharing.');
     } else {
       setEditingScopesFor(null);
-      setInfoMsg('Sharing permissions updated.');
+      setInfoMsg('Sharing updated.');
       await loadData();
     }
   };
@@ -209,34 +206,38 @@ export const ConnectionsManagerPanel: React.FC<ConnectionsManagerPanelProps> = (
         'Content-Type': 'application/json',
         Authorization: `Bearer ${serverAuthToken}`,
       },
-      body: JSON.stringify({ reason: 'Revoked via Connections Manager' }),
+      body: JSON.stringify({ reason: 'Disconnected by user' }),
     });
     if (res.ok) {
-      setInfoMsg('Connection revoked. Access and future messages are stopped.');
+      setEditingScopesFor(null);
+      setInfoMsg('Disconnected.');
       await loadData();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      setErrorMsg(data.error || 'Could not disconnect.');
     }
   };
 
   if (!serverAuthToken || !serverAuthUser) {
     return (
       <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 text-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center mx-auto">
-          <Lock className="w-6 h-6" />
+        <div className="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center mx-auto">
+          <Lock className="w-5 h-5" />
         </div>
-        <div className="space-y-1.5 max-w-md mx-auto">
+        <div className="space-y-1 max-w-sm mx-auto">
           <h3 className="text-base font-bold text-slate-900">
-            {language === 'ml' ? 'കണക്ഷനുകൾക്കായി സൈൻ ഇൻ ചെയ്യുക' : 'Sign In to Connect Safely'}
+            {language === 'ml' ? 'കണക്ഷനുകൾക്കായി സൈൻ ഇൻ ചെയ്യുക' : 'Sign In to Connect'}
           </h3>
-          <p className="text-sm text-slate-600">
-            Every connection requires explicit consent and account verification so your information stays private and under your control.
+          <p className="text-xs text-slate-600">
+            Only signed-in people can connect, message, or share updates.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setAuthModalOpen(true)}
-          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-semibold cursor-pointer whitespace-nowrap"
+          className="min-h-[42px] px-5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold cursor-pointer"
         >
-          Sign In or Create Free Account
+          Sign In
         </button>
         <AuthModal isOpen={authModalOpen} defaultMode="signup" onClose={() => setAuthModalOpen(false)} />
       </div>
@@ -252,22 +253,9 @@ export const ConnectionsManagerPanel: React.FC<ConnectionsManagerPanelProps> = (
   const activeConnections = connections.filter(c => c.status === 'accepted');
 
   return (
-    <div className="space-y-6">
-      {/* Clear Boundary Notice */}
-      <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 flex items-start gap-3">
-        <ShieldCheck className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
-        <div className="text-sm text-slate-700 space-y-1">
-          <p className="font-semibold text-slate-900">
-            Consent-First Connections ({WORKSPACE_LABELS[activeWorkspace]})
-          </p>
-          <p className="text-xs sm:text-sm text-slate-600">
-            No one can view your logs or message you without approval. You can inspect permissions or revoke any connection in one tap.
-          </p>
-        </div>
-      </div>
-
+    <div className="space-y-5">
       {errorMsg && (
-        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800 flex items-center justify-between gap-2">
+        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center justify-between gap-2">
           <span>{errorMsg}</span>
           <button type="button" onClick={() => setErrorMsg(null)} className="p-1 cursor-pointer">
             <X className="w-4 h-4" />
@@ -276,7 +264,7 @@ export const ConnectionsManagerPanel: React.FC<ConnectionsManagerPanelProps> = (
       )}
 
       {infoMsg && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 flex items-center justify-between gap-2">
+        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2">
           <span>{infoMsg}</span>
           <button type="button" onClick={() => setInfoMsg(null)} className="p-1 cursor-pointer">
             <X className="w-4 h-4" />
@@ -284,69 +272,80 @@ export const ConnectionsManagerPanel: React.FC<ConnectionsManagerPanelProps> = (
         </div>
       )}
 
-      {/* Incoming Pending Requests */}
-      {incomingPending.length > 0 && (
-        <section className="space-y-3">
-          <h3 className="text-sm font-bold text-slate-900">
-            Waiting for Your Approval ({incomingPending.length})
-          </h3>
-          <div className="space-y-3">
+      {/* Pending Requests (Incoming & Sent) */}
+      {(incomingPending.length > 0 || outgoingPending.length > 0) && (
+        <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+          <h2 className="text-sm font-bold text-slate-900">
+            Requests ({incomingPending.length + outgoingPending.length})
+          </h2>
+          <div className="divide-y divide-slate-100">
             {incomingPending.map(conn => (
               <div
                 key={conn.id}
-                className="bg-white rounded-2xl border border-amber-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="py-2.5 flex flex-wrap items-center justify-between gap-2"
               >
-                <div className="space-y-1">
-                  <div className="font-bold text-slate-900 text-sm">{conn.requesterName}</div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-slate-900 truncate">{conn.requesterName}</div>
                   <div className="text-xs text-slate-500">
-                    {WORKSPACE_LABELS[conn.requesterWorkspace]} · Purpose: {conn.purpose}
-                  </div>
-                  <div className="text-xs text-slate-600">
-                    Requested access: {conn.requestedScopes.map(s => SCOPE_LABELS.find(x => x.key === s)?.label || s).join(', ')}
+                    {WORKSPACE_LABELS[conn.requesterWorkspace]} · Wants to connect
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => handleRespond(conn.id, 'accept')}
-                    className="min-h-[44px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <Check className="w-4 h-4" />
-                    <span>Approve</span>
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Accept</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleRespond(conn.id, 'reject')}
-                    className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer whitespace-nowrap"
+                    className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
                   >
                     Decline
                   </button>
                 </div>
               </div>
             ))}
+
+            {outgoingPending.map(conn => (
+              <div
+                key={conn.id}
+                className="py-2.5 flex flex-wrap items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-slate-900 truncate">{conn.recipientName}</div>
+                  <div className="text-xs text-slate-500">
+                    {WORKSPACE_LABELS[conn.recipientWorkspace]} · Waiting for reply
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleRevoke(conn.id)}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer shrink-0"
+                >
+                  Cancel
+                </button>
+              </div>
+            ))}
           </div>
         </section>
       )}
 
-      {/* Active Approved Connections */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-900">
-            Active Connections ({activeConnections.length})
-          </h3>
-          {outgoingPending.length > 0 && (
-            <span className="text-xs text-slate-500 tabular-nums">
-              {outgoingPending.length} sent request(s) waiting
-            </span>
-          )}
-        </div>
+      {/* Connected People */}
+      <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+        <h2 className="text-sm font-bold text-slate-900">
+          Connected ({activeConnections.length})
+        </h2>
 
         {activeConnections.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-600">
-            No active connections yet. Search below to connect with an approved therapist, supporter, or community coordinator.
-          </div>
+          <p className="text-xs text-slate-500 py-2">
+            No active connections yet. Choose someone below to connect.
+          </p>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-slate-100">
             {activeConnections.map(conn => {
               const isRequester = conn.requesterId === serverAuthUser.id;
               const peerId = isRequester ? conn.recipientId : conn.requesterId;
@@ -362,32 +361,27 @@ export const ConnectionsManagerPanel: React.FC<ConnectionsManagerPanelProps> = (
                   (conn.recipientWorkspace === 'personal' && !isRequester));
 
               return (
-                <div
-                  key={conn.id}
-                  className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2">
+                <div key={conn.id} className="py-3 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
                         <UserCheck className="w-4 h-4 text-teal-700 shrink-0" />
-                        <span className="font-bold text-slate-900 text-sm">{peerName}</span>
+                        <span className="font-bold text-slate-900 text-sm truncate">{peerName}</span>
                       </div>
-                      <div className="text-xs text-slate-500">
-                        {WORKSPACE_LABELS[peerWorkspace]} · {conn.purpose}
-                      </div>
-                      <div className="text-xs text-slate-600">
-                        Shared: {conn.sharedScopes.map(s => SCOPE_LABELS.find(x => x.key === s)?.label || s).join(', ')}
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        {WORKSPACE_LABELS[peerWorkspace]}
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                       {onStartDirectChat && conn.sharedScopes.includes('direct_messages') && (
                         <button
                           type="button"
                           onClick={() => onStartDirectChat(peerId)}
-                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+                          className="min-h-[36px] px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                         >
-                          Open Chat
+                          <MessageSquare className="w-3.5 h-3.5" />
+                          <span>Chat</span>
                         </button>
                       )}
                       {canEditScopes && (
@@ -401,71 +395,62 @@ export const ConnectionsManagerPanel: React.FC<ConnectionsManagerPanelProps> = (
                               setDraftScopes([...conn.sharedScopes]);
                             }
                           }}
-                          className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                          className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                         >
                           <SlidersHorizontal className="w-3.5 h-3.5" />
-                          <span>Permissions</span>
+                          <span>Sharing</span>
                         </button>
                       )}
-                      {!isLegacy && (
-                        <button
-                          type="button"
-                          onClick={() => handleRevoke(conn.id)}
-                          className="min-h-[40px] px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold cursor-pointer whitespace-nowrap"
-                        >
-                          Revoke
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleRevoke(conn.id)}
+                        className="min-h-[36px] px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold cursor-pointer"
+                      >
+                        Disconnect
+                      </button>
                     </div>
                   </div>
 
                   {editingScopesFor === conn.id && (
-                    <div className="pt-3 border-t border-slate-100 space-y-3">
-                      <p className="text-xs font-semibold text-slate-700">
-                        Choose what {peerName} can access:
-                      </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {SCOPE_LABELS.map(item => {
-                          const checked = draftScopes.includes(item.key);
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+                      <div className="font-semibold text-slate-800">
+                        Share with {peerName}:
+                      </div>
+                      <div className="flex flex-wrap gap-3">
+                        {SIMPLE_SHARING_GROUPS.map(group => {
+                          const enabled = group.scopes.some(s => draftScopes.includes(s));
                           return (
-                            <label
-                              key={item.key}
-                              className="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs"
-                            >
+                            <label key={group.id} className="inline-flex items-center gap-1.5 cursor-pointer text-slate-800 font-medium">
                               <input
                                 type="checkbox"
-                                checked={checked}
-                                onChange={() =>
+                                checked={enabled}
+                                onChange={() => {
                                   setDraftScopes(prev =>
-                                    prev.includes(item.key)
-                                      ? prev.filter(x => x !== item.key)
-                                      : [...prev, item.key]
-                                  )
-                                }
-                                className="mt-0.5"
+                                    enabled
+                                      ? prev.filter(s => !group.scopes.includes(s))
+                                      : Array.from(new Set([...prev, ...group.scopes]))
+                                  );
+                                }}
                               />
-                              <div>
-                                <div className="font-semibold text-slate-900">{item.label}</div>
-                                <div className="text-slate-500">{item.desc}</div>
-                              </div>
+                              <span>{group.label}</span>
                             </label>
                           );
                         })}
                       </div>
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setEditingScopesFor(null)}
-                          className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold cursor-pointer"
                         >
                           Cancel
                         </button>
                         <button
                           type="button"
                           onClick={() => handleSaveScopes(conn.id)}
-                          className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold cursor-pointer"
+                          className="px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-bold cursor-pointer"
                         >
-                          Save Permissions
+                          Save
                         </button>
                       </div>
                     </div>
@@ -477,22 +462,17 @@ export const ConnectionsManagerPanel: React.FC<ConnectionsManagerPanelProps> = (
         )}
       </section>
 
-      {/* Find & Connect Directory */}
-      <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">Find Someone to Connect With</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Showing authorized roles compatible with {WORKSPACE_LABELS[activeWorkspace]}.
-            </p>
-          </div>
+      {/* Find Real Registered People */}
+      <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-slate-900">Find People</h2>
           <div className="flex items-center gap-2">
             <select
               value={workspaceFilter}
               onChange={e => setWorkspaceFilter(e.target.value)}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700"
+              className="min-h-[36px] px-3 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700"
             >
-              <option value="all">All Allowed Roles</option>
+              <option value="all">All Roles</option>
               {allowedTargets.map(r => (
                 <option key={r} value={r}>
                   {WORKSPACE_LABELS[r]}
@@ -503,105 +483,42 @@ export const ConnectionsManagerPanel: React.FC<ConnectionsManagerPanelProps> = (
         </div>
 
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQ}
             onChange={e => setSearchQ(e.target.value)}
-            placeholder="Search by name, username, district, or specialization..."
-            className="w-full min-h-[44px] pl-10 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            placeholder="Search by name or district..."
+            className="w-full min-h-[40px] pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300"
           />
         </div>
 
-        {selectedRecipient && (
-          <form
-            onSubmit={handleSendRequest}
-            className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-3"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-sm font-bold text-indigo-950">
-                Connect with {selectedRecipient.name} ({WORKSPACE_LABELS[selectedRecipient.workspaceRole]})
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedRecipient(null)}
-                className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Why are you connecting? (Required)
-              </label>
-              <input
-                type="text"
-                required
-                minLength={4}
-                value={requestPurpose}
-                onChange={e => setRequestPurpose(e.target.value)}
-                placeholder="Example: Weekly check-in support, or district youth workshop coordination"
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
-              />
-            </div>
-            <div className="flex flex-wrap gap-3 text-xs">
-              {SCOPE_LABELS.slice(0, 5).map(s => (
-                <label key={s.key} className="inline-flex items-center gap-1.5 cursor-pointer text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={requestedScopes.includes(s.key)}
-                    onChange={() =>
-                      setRequestedScopes(prev =>
-                        prev.includes(s.key) ? prev.filter(x => x !== s.key) : [...prev, s.key]
-                      )
-                    }
-                  />
-                  <span>{s.label}</span>
-                </label>
-              ))}
-            </div>
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="submit"
-                disabled={submitting}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Link2 className="w-4 h-4" />
-                <span>{submitting ? 'Sending...' : 'Send Consent Request'}</span>
-              </button>
-            </div>
-          </form>
-        )}
-
         {loading && filteredDirectory.length === 0 ? (
-          <div className="text-xs text-slate-500 py-4 text-center">Loading directory...</div>
+          <div className="text-xs text-slate-500 py-3 text-center">Loading people...</div>
         ) : filteredDirectory.length === 0 ? (
-          <div className="text-xs text-slate-500 py-4 text-center">
-            No matching new participants found right now.
+          <div className="text-xs text-slate-500 py-3 text-center">
+            No new people available to connect right now.
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
-            {filteredDirectory.slice(0, 12).map(p => (
-              <div key={p.id} className="py-3 flex items-center justify-between gap-3">
+            {filteredDirectory.slice(0, 30).map(p => (
+              <div key={p.id} className="py-2.5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-slate-900 truncate">{p.name}</div>
                   <div className="text-xs text-slate-500 truncate">
                     {WORKSPACE_LABELS[p.workspaceRole]}
                     {p.district ? ` · ${p.district}` : ''}
                     {p.specialization ? ` · ${p.specialization}` : ''}
-                    {p.institution ? ` · ${p.institution}` : ''}
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelectedRecipient(p);
-                    setErrorMsg(null);
-                  }}
-                  className="min-h-[40px] px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                  disabled={requestingUserId === p.id}
+                  onClick={() => handleQuickConnect(p)}
+                  className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
-                  <span>Request</span>
+                  <span>{requestingUserId === p.id ? 'Sending...' : 'Connect'}</span>
                 </button>
               </div>
             ))}

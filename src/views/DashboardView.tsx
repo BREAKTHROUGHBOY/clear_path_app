@@ -2,12 +2,8 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { copyPhoneToClipboard } from '../utils/clipboard';
 import { calculateActivityConsistency } from '../utils/logic';
-import { DashboardTaskCalendarWidget } from '../components/DashboardTaskCalendarWidget';
-import { SubstanceIdentificationPanel } from '../components/SubstanceIdentificationPanel';
-import { AiDashboardInsightsCard } from '../components/AiDashboardInsightsCard';
-import { UserReportExportModal } from '../components/UserReportExportModal';
 import { CARE_RELAY_STATUS_META } from '../utils/careRelay';
-import personalStepImg from '../assets/images/personal_recovery_journey_1794930647188.jpg';
+import role1MechanicsImg from '../assets/images/role1_recovery_mechanics_1795754290205.jpg';
 import {
   Sparkles,
   Check,
@@ -25,13 +21,7 @@ import {
   Wind,
   BatteryLow,
   CloudRain,
-  FileText,
   Stethoscope,
-  Pill,
-  Search,
-  ChevronDown,
-  ChevronUp,
-  X,
   MessageCircle,
 } from 'lucide-react';
 import { MoodType, TriggerJournalEntry } from '../types';
@@ -42,11 +32,10 @@ interface Props {
   onEditOnboarding?: () => void;
 }
 
-export const DashboardView: React.FC<Props> = ({ onSelectTab, onEditOnboarding }) => {
+export const DashboardView: React.FC<Props> = ({ onSelectTab }) => {
   const {
     language,
     userProfile,
-    personalOnboarding,
     dailyLogs,
     addDailyLog,
     addTriggerEntry,
@@ -58,11 +47,6 @@ export const DashboardView: React.FC<Props> = ({ onSelectTab, onEditOnboarding }
     clientAssignments,
     clientAppointments,
     carePlanProposals,
-    substanceConcerns,
-    upsertSubstanceConcern,
-    removeSubstanceConcern,
-    personalizationProfile,
-    openAiAssistant,
   } = useApp();
 
   const todayISO = new Date().toISOString().split('T')[0];
@@ -75,9 +59,6 @@ export const DashboardView: React.FC<Props> = ({ onSelectTab, onEditOnboarding }
   const [checkInSavedBanner, setCheckInSavedBanner] = useState(false);
   const [copied14405, setCopied14405] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
-  const [showSubstanceFinder, setShowSubstanceFinder] = useState(false);
-  const [showExtraHomeCards, setShowExtraHomeCards] = useState(false);
-  const [showPdfModal, setShowPdfModal] = useState(false);
 
   const activeGoals = goals.filter(g => !g.completed);
   const last7Days = calculateActivityConsistency(dailyLogs, 7);
@@ -175,8 +156,8 @@ export const DashboardView: React.FC<Props> = ({ onSelectTab, onEditOnboarding }
 
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 {language === 'ml'
-                  ? 'സ്വകാര്യമായ ദൈനംദിന ചെക്ക്-ഇൻ, ശീലങ്ങൾ, സുരക്ഷിത കണക്ഷൻ, വ്യക്തിഗത എഐ പരിശോധന.'
-                  : 'Private check-ins, daily habits, consent-controlled circle spaces, and personal AI support — extra tools stay neat in Features.'}
+                  ? 'സ്വകാര്യമായ ദൈനംദിന ചെക്ക്-ഇൻ, ശീലങ്ങൾ, കണക്ഷൻ സർക്കിൾ.'
+                  : 'Private daily check-ins, habit steps, and your consent-controlled circle.'}
               </p>
             </div>
 
@@ -200,15 +181,6 @@ export const DashboardView: React.FC<Props> = ({ onSelectTab, onEditOnboarding }
                 <span>{language === 'ml' ? 'കണക്റ്റ് & ഷെയർ' : 'Connect & Share'}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setShowPdfModal(true)}
-                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <FileText className="w-4 h-4 text-indigo-700" />
-                <span>{language === 'ml' ? 'PDF റിപ്പോർട്ട്' : 'Quick PDF'}</span>
-              </button>
-
               <div className="inline-flex items-center rounded-xl overflow-hidden border border-rose-200 bg-rose-50">
                 <a
                   href="tel:14405"
@@ -230,135 +202,37 @@ export const DashboardView: React.FC<Props> = ({ onSelectTab, onEditOnboarding }
             </div>
           </div>
 
-          {!heroImgFailed && (
-            <div className="w-full lg:w-[300px] xl:w-[340px] shrink-0">
-              <div className="aspect-[4/3] w-full rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-xs">
+          <div className="w-full lg:w-[320px] xl:w-[360px] shrink-0">
+            <div className="aspect-[4/3] w-full rounded-2xl overflow-hidden border border-indigo-200/80 bg-[#FFF8EB] shadow-xs">
+              {!heroImgFailed ? (
                 <img
-                  src={personalStepImg}
-                  alt="Young man ascending warm oak steps toward a sunrise care lighthouse while a choppy craving wave calms into a golden sine wave beside milestone and shield modules"
+                  src={role1MechanicsImg}
+                  alt="Private daily check-in journal beside a deep indigo wave calming into golden stepping stones under a consent shield with three supportive lantern orbs"
                   className="w-full h-full object-cover"
                   referrerPolicy="no-referrer"
                   onError={() => setHeroImgFailed(true)}
                 />
-              </div>
+              ) : (
+                <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-indigo-950 via-indigo-900 to-amber-700 text-white">
+                  <Sparkles className="w-8 h-8 text-amber-300 mb-2" />
+                  <span className="text-xs font-bold">Daily Check-In · Steady Path · Protected Circle</span>
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </div>
       </section>
 
-      {/* Picked For You Right Now Personalization Card */}
-      <section className="bg-white border border-indigo-200/80 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
-        <div className="space-y-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-indigo-800">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-            <span>
-              {personalizationProfile.name
-                ? language === 'ml'
-                  ? `${personalizationProfile.name}-നായി തിരഞ്ഞെടുത്തത്`
-                  : `Picked for ${personalizationProfile.name} right now`
-                : language === 'ml'
-                ? 'നിങ്ങൾക്കായി ഇന്ന് തിരഞ്ഞെടുത്തത്'
-                : 'Picked for you right now'}
-            </span>
-            {personalizationProfile.preferredRhythm && (
-              <span className="text-slate-500 font-semibold normal-case">
-                · {personalizationProfile.preferredRhythm}
-              </span>
-            )}
-          </div>
-          <p className="text-sm font-semibold text-slate-900 leading-snug">
-            {language === 'ml'
-              ? personalizationProfile.tailoredTipMl || personalizationProfile.tailoredTip
-              : personalizationProfile.tailoredTip}
-          </p>
-          {personalizationProfile.topGoal && (
-            <p className="text-xs text-slate-600">
-              Current focus goal: <strong className="text-slate-800">{personalizationProfile.topGoal}</strong>
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() =>
-              openAiAssistant({
-                role: 'personal',
-                contextRef: {
-                  area: 'Personal Home',
-                  topicTitle: personalizationProfile.topGoal || 'Today Next Step',
-                  snippet: personalizationProfile.tailoredTip,
-                },
-              })
-            }
-            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-indigo-950 hover:bg-indigo-900 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <MessageCircle className="w-3.5 h-3.5 text-amber-300" />
-            <span>Ask AI</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelectTab(personalizationProfile.nextActionTab || 'tools')}
-            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-950 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-          >
-            <span>{personalizationProfile.nextActionLabel || 'Open Next Step'}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </section>
-
-      {/* Personalized Life Pathway Summary Card */}
-      {personalOnboarding?.personalizedPathway && (
-        <section className="bg-white border border-indigo-200 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-[11px] font-bold text-indigo-900">
-                {personalOnboarding.personalizedPathway.careStatusLabel}
-              </span>
-              <span className="text-xs font-bold text-slate-800">Personalized Life Pathway</span>
-            </div>
-            {onEditOnboarding && (
-              <button
-                type="button"
-                onClick={onEditOnboarding}
-                className="text-xs font-bold text-indigo-700 hover:underline cursor-pointer"
-              >
-                Update Situation &amp; Pathway
-              </button>
-            )}
-          </div>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            {personalOnboarding.personalizedPathway.firstGentleStep}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            {personalOnboarding.personalizedPathway.focusAreas.slice(0, 3).map(area => (
-              <span
-                key={area}
-                className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700"
-              >
-                {area}
-              </span>
-            ))}
-            <button
-              type="button"
-              onClick={() => onSelectTab('opportunities')}
-              className="ml-auto px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-indigo-950 text-xs font-extrabold cursor-pointer"
-            >
-              Opportunities &amp; Passport &rarr;
-            </button>
-          </div>
-        </section>
-      )}
-
-      {/* Therapist Care Plan Proposal Pending Review Banner */}
+      {/* Active Clinician Proposals / Assigned Tasks / Next Visit (only shown when active) */}
       {carePlanProposals.filter(p => p.status === 'proposed' || p.status === 'user_reviewed').length > 0 && (
         <section className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-xs text-indigo-950">
             <Stethoscope className="w-4 h-4 text-indigo-800 shrink-0" />
             <span>
               <strong>
-                {carePlanProposals.filter(p => p.status === 'proposed' || p.status === 'user_reviewed').length} Clinician Care Plan Proposal
+                {carePlanProposals.filter(p => p.status === 'proposed' || p.status === 'user_reviewed').length} Clinician Plan Proposal
               </strong>{' '}
-              is ready for your review and mutual agreement in Rebuild My Life.
+              ready for your agreement.
             </span>
           </div>
           <button
@@ -366,21 +240,20 @@ export const DashboardView: React.FC<Props> = ({ onSelectTab, onEditOnboarding }
             onClick={() => onSelectTab('rebuild')}
             className="px-3.5 py-1.5 rounded-xl bg-indigo-950 text-white text-xs font-bold cursor-pointer"
           >
-            Review Plan Proposal
+            Review Plan
           </button>
         </section>
       )}
 
-      {/* Therapist Assigned Continuity Banner */}
       {clientAssignments.filter(a => a.status !== 'completed' && a.status !== 'reviewed').length > 0 && (
         <section className="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-xs text-amber-950">
             <Stethoscope className="w-4 h-4 text-amber-800 shrink-0" />
             <span>
               <strong>
-                {clientAssignments.filter(a => a.status !== 'completed' && a.status !== 'reviewed').length} Therapist-Assigned Activity
+                {clientAssignments.filter(a => a.status !== 'completed' && a.status !== 'reviewed').length} Assigned Activity
               </strong>{' '}
-              from your clinician is ready in My Support Pathways.
+              from your clinician.
             </span>
           </div>
           <button
@@ -388,56 +261,37 @@ export const DashboardView: React.FC<Props> = ({ onSelectTab, onEditOnboarding }
             onClick={() => onSelectTab('tools')}
             className="px-3.5 py-1.5 rounded-xl bg-indigo-950 text-white text-xs font-bold cursor-pointer"
           >
-            Open Assigned Activities
+            Open Activity
           </button>
         </section>
       )}
 
-      {/* Synced Clinician Appointments & Follow-Up Schedule */}
       {clientAppointments.length > 0 && (
-        <section className="bg-emerald-50/75 border border-emerald-200 rounded-2xl p-4 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-950">
-              <Stethoscope className="w-4 h-4 text-emerald-700 shrink-0" />
-              <span>Synced Clinical Appointments ({clientAppointments.length})</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => onSelectTab('calendar')}
-              className="px-3 py-1 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-[11px] font-bold cursor-pointer"
-            >
-              View Calendar
-            </button>
+        <section className="bg-emerald-50/75 border border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs text-emerald-950">
+            <Stethoscope className="w-4 h-4 text-emerald-700 shrink-0" />
+            <span>
+              <strong>Next Appointment:</strong> {clientAppointments[0].appointmentDate}
+              {clientAppointments[0].appointmentTime ? ` · ${clientAppointments[0].appointmentTime}` : ''} with {clientAppointments[0].therapistName}
+            </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {clientAppointments.slice(0, 4).map(appt => (
-              <div key={appt.id} className="bg-white border border-emerald-200 rounded-xl p-3 text-xs space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-slate-900 tabular-nums">
-                    {appt.appointmentDate}{appt.appointmentTime ? ` · ${appt.appointmentTime}` : ''}
-                  </span>
-                  <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900">
-                    {(appt.status || 'upcoming').replace(/_/g, ' ')}
-                  </span>
-                </div>
-                <div className="text-[11px] font-semibold text-emerald-900">
-                  With {appt.therapistName}
-                </div>
-                <p className="text-slate-600">{appt.noteText}</p>
-                {appt.agreedNextSteps && (
-                  <p className="text-[11px] text-indigo-900 font-medium">
-                    Next step: {appt.agreedNextSteps}
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
+          <button
+            type="button"
+            onClick={() => onSelectTab('calendar')}
+            className="px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold cursor-pointer"
+          >
+            Calendar ({clientAppointments.length})
+          </button>
         </section>
       )}
 
-      {/* Clean 3-Stat Glance Row */}
-      <section className="grid grid-cols-3 gap-3 sm:gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-2">
+      {/* Clean Clickable 3-Stat Glance Row */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
+        <button
+          type="button"
+          onClick={() => onSelectTab('progress')}
+          className="bg-white hover:border-indigo-300 rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
+        >
           <div>
             <div className="text-[11px] sm:text-xs font-semibold text-slate-500">
               {language === 'ml' ? '7-ദിന തുടർച്ച' : '7-Day Continuity'}
@@ -447,9 +301,13 @@ export const DashboardView: React.FC<Props> = ({ onSelectTab, onEditOnboarding }
             </div>
           </div>
           <Flame className={`w-5 h-5 shrink-0 ${activeDaysCount > 0 ? 'text-amber-500' : 'text-slate-300'}`} />
-        </div>
+        </button>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => onSelectTab('games')}
+          className="bg-white hover:border-indigo-300 rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
+        >
           <div>
             <div className="text-[11px] sm:text-xs font-semibold text-slate-500">
               {language === 'ml' ? 'മസ്തിഷ്ക പരിശീലനം' : 'Brain Resets'}
@@ -459,9 +317,13 @@ export const DashboardView: React.FC<Props> = ({ onSelectTab, onEditOnboarding }
             </div>
           </div>
           <Gamepad2 className="w-5 h-5 shrink-0 text-amber-600" />
-        </div>
+        </button>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => onSelectTab('rebuild')}
+          className="bg-white hover:border-indigo-300 rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
+        >
           <div>
             <div className="text-[11px] sm:text-xs font-semibold text-slate-500">
               {language === 'ml' ? 'സജീവ ലക്ഷ്യങ്ങൾ' : 'Active Goals'}
@@ -471,96 +333,7 @@ export const DashboardView: React.FC<Props> = ({ onSelectTab, onEditOnboarding }
             </div>
           </div>
           <Target className="w-5 h-5 shrink-0 text-indigo-700" />
-        </div>
-      </section>
-
-      {/* Role 01 · Substance / Drug Search & Custom Unlisted Entry */}
-      <section className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-900 flex items-center justify-center shrink-0">
-              <Pill className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-extrabold text-indigo-950">
-                {language === 'ml'
-                  ? 'ലഹരി / മരുന്ന് തിരയലും പുതുതായി ചേർക്കലും'
-                  : 'Substances, Drugs & Medications I Want to Address'}
-              </h2>
-              <p className="text-xs text-slate-600 mt-0.5">
-                {language === 'ml'
-                  ? '50-ലധികം ലഹരികളിൽ നിന്ന് തിരഞ്ഞെടുക്കാം, അല്ലെങ്കിൽ പട്ടികയിലില്ലാത്തത് നേരിട്ട് ചേർക്കാം.'
-                  : 'Search & select from 50 substances/medicines or add any unlisted new substance in 1 tap. Stored privately per account.'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowSubstanceFinder(v => !v)}
-              className="px-4 py-2 rounded-xl bg-indigo-950 hover:bg-indigo-900 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Search className="w-3.5 h-3.5 text-amber-300" />
-              <span>{showSubstanceFinder ? 'Hide Drug Finder' : 'Search 50+ Drugs or Add Custom'}</span>
-              {showSubstanceFinder ? (
-                <ChevronUp className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectTab('navigator')}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold cursor-pointer"
-            >
-              Full 4-Stage Navigator &rarr;
-            </button>
-          </div>
-        </div>
-
-        {substanceConcerns.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            {substanceConcerns.map(c => (
-              <span
-                key={c.id}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold ${
-                  c.verificationStatus === 'unverified'
-                    ? 'bg-amber-50 border-amber-300 text-amber-950'
-                    : 'bg-indigo-50 border-indigo-200 text-indigo-950'
-                }`}
-              >
-                <span>{c.name}</span>
-                {c.verificationStatus === 'unverified' && (
-                  <span className="text-[10px] font-semibold opacity-80">(Custom)</span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => removeSubstanceConcern(c.id)}
-                  className="p-0.5 rounded hover:bg-black/10 cursor-pointer"
-                  aria-label={`Remove ${c.name}`}
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            ))}
-          </div>
-        ) : (
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
-            No specific substances selected yet. Click <strong>Search 50+ Drugs or Add Custom</strong> to select what you are dealing with or enter a new unlisted one.
-          </div>
-        )}
-
-        {showSubstanceFinder && (
-          <div className="pt-3 border-t border-slate-100 animate-in fade-in duration-150">
-            <SubstanceIdentificationPanel
-              compactHeader
-              concerns={substanceConcerns}
-              onUpsertConcern={upsertSubstanceConcern}
-              onRemoveConcern={removeSubstanceConcern}
-            />
-          </div>
-        )}
+        </button>
       </section>
 
       {/* Focused 2-Card Centerpiece (No Duplicate Sidebars or Link Grids) */}
@@ -581,7 +354,7 @@ export const DashboardView: React.FC<Props> = ({ onSelectTab, onEditOnboarding }
             </div>
           </div>
 
-          <div className="grid grid-cols-5 gap-2">
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
             {moods.map(m => {
               const IconComp = m.icon;
               const selected = selectedMood === m.id;
@@ -736,37 +509,6 @@ export const DashboardView: React.FC<Props> = ({ onSelectTab, onEditOnboarding }
         </div>
       </div>
 
-      {/* Collapsible Secondary Cards: AI Paragraph Insights & Task Calendar */}
-      <div className="space-y-3">
-        <button
-          type="button"
-          onClick={() => setShowExtraHomeCards(v => !v)}
-          className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
-        >
-          <span>{showExtraHomeCards ? 'Hide Weekly AI Analysis & Tasks' : 'Show Weekly AI Analysis & Tasks'}</span>
-          {showExtraHomeCards ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-        </button>
-
-        {showExtraHomeCards && (
-          <div className="space-y-6">
-            <AiDashboardInsightsCard
-              role="personal"
-              statsSummary={`${activeDaysCount}/7 days logged · ${activeGoals.length} active goals · ${substanceConcerns.length} focus items`}
-              recentHighlights={[
-                ...dailyLogs.slice(0, 3).map(l => `${l.date} mood: ${l.mood}${l.quickNote ? ` (${l.quickNote.slice(0, 80)})` : ''}`),
-                ...activeGoals.slice(0, 2).map(g => `Goal: ${g.title}`),
-              ]}
-              onNavigateTab={onSelectTab}
-            />
-
-            <DashboardTaskCalendarWidget
-              role="personal"
-              onOpenCalendar={() => onSelectTab('calendar')}
-            />
-          </div>
-        )}
-      </div>
-
       {/* Active Care Relay Handoff Strip */}
       {careRelays.filter(r => !r.revokedAt && r.status !== 'closed').length > 0 && (
         <section className="bg-white rounded-3xl border border-indigo-200 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -796,12 +538,6 @@ export const DashboardView: React.FC<Props> = ({ onSelectTab, onEditOnboarding }
           </button>
         </section>
       )}
-
-      <UserReportExportModal
-        isOpen={showPdfModal}
-        onClose={() => setShowPdfModal(false)}
-        role="personal"
-      />
     </div>
   );
 };

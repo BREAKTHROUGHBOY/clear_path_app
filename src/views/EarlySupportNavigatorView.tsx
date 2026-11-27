@@ -962,7 +962,7 @@ export const EarlySupportNavigatorView: React.FC<Props> = ({ onSelectTab }) => {
         {mode === 'navigation' && (
           <div className="space-y-6 animate-in fade-in duration-150">
             {/* Step Progress Indicator */}
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
                 { n: 1, title: '1. Goals Today' },
                 { n: 2, title: '2. Substance & Rx' },

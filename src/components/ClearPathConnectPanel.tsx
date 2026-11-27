@@ -364,23 +364,21 @@ export const ClearPathConnectPanel: React.FC<ClearPathConnectPanelProps> = ({
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
         {/* Left Sidebar: Threads & Quick Start */}
         <aside className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col">
-          <div className="p-4 border-b border-slate-100 space-y-3">
+          <div className="p-4 border-b border-slate-100 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-slate-900">ClearPath Connect</h3>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setCreatingSpace(v => !v)}
-                  className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Shared Space</span>
-                </button>
-              </div>
+              <h3 className="text-sm font-bold text-slate-900">Messages &amp; Spaces</h3>
+              <button
+                type="button"
+                onClick={() => setCreatingSpace(v => !v)}
+                className="min-h-[34px] px-2.5 py-1 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Space</span>
+              </button>
             </div>
 
             {uniquePeers.filter(p => p.canDirectMessage).length > 0 && (
-              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
                 {uniquePeers
                   .filter(p => p.canDirectMessage)
                   .map(p => (
@@ -388,9 +386,9 @@ export const ClearPathConnectPanel: React.FC<ClearPathConnectPanelProps> = ({
                       key={p.peerId}
                       type="button"
                       onClick={() => openOrStartDirectChat(p.peerId)}
-                      className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 text-xs font-medium text-slate-700 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 text-xs font-medium text-slate-700 whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      Chat: {p.peerName}
+                      {p.peerName}
                     </button>
                   ))}
               </div>
@@ -402,7 +400,7 @@ export const ClearPathConnectPanel: React.FC<ClearPathConnectPanelProps> = ({
                 onClick={() => setShowArchived(v => !v)}
                 className="text-slate-500 hover:text-slate-900 font-medium cursor-pointer"
               >
-                {showArchived ? 'Show Active Chats' : 'View Archived'}
+                {showArchived ? 'Active' : 'Archived'}
               </button>
               {onManageConnections && (
                 <button
@@ -410,7 +408,7 @@ export const ClearPathConnectPanel: React.FC<ClearPathConnectPanelProps> = ({
                   onClick={onManageConnections}
                   className="text-indigo-700 hover:underline font-semibold cursor-pointer"
                 >
-                  Manage Connections
+                  Connections
                 </button>
               )}
             </div>
@@ -551,7 +549,7 @@ export const ClearPathConnectPanel: React.FC<ClearPathConnectPanelProps> = ({
             <>
               {/* Thread Header */}
               <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="text-sm font-bold text-slate-900 truncate">
                     {getThreadDisplayName(activeThread)}
                   </div>
@@ -733,7 +731,7 @@ export const ClearPathConnectPanel: React.FC<ClearPathConnectPanelProps> = ({
                         value={draftText}
                         onChange={e => setDraftText(e.target.value)}
                         placeholder="Write a clear message..."
-                        className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                        className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"
                       />
                       <button
                         type="submit"
@@ -751,13 +749,13 @@ export const ClearPathConnectPanel: React.FC<ClearPathConnectPanelProps> = ({
               {/* Shared Space Structured Tabs */}
               {activeThread.threadType === 'shared_space' && spaceTab === 'goals' && (
                 <div className="p-4 sm:p-5 space-y-4">
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap sm:flex-nowrap gap-2">
                     <input
                       type="text"
                       value={newGoalTitle}
                       onChange={e => setNewGoalTitle(e.target.value)}
                       placeholder="Add an agreed shared goal..."
-                      className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                      className="flex-1 min-w-[180px] min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm"
                     />
                     <button
                       type="button"
@@ -853,13 +851,13 @@ export const ClearPathConnectPanel: React.FC<ClearPathConnectPanelProps> = ({
 
               {activeThread.threadType === 'shared_space' && spaceTab === 'tasks' && (
                 <div className="p-4 sm:p-5 space-y-4">
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap sm:flex-nowrap gap-2">
                     <input
                       type="text"
                       value={newTaskTitle}
                       onChange={e => setNewTaskTitle(e.target.value)}
                       placeholder="Add shared task..."
-                      className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                      className="flex-1 min-w-[180px] min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm"
                     />
                     <button
                       type="button"
@@ -896,13 +894,13 @@ export const ClearPathConnectPanel: React.FC<ClearPathConnectPanelProps> = ({
                 <div className="p-4 sm:p-5 space-y-5">
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-700">Share Approved Update</label>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap sm:flex-nowrap gap-2">
                       <input
                         type="text"
                         value={newUpdateText}
                         onChange={e => setNewUpdateText(e.target.value)}
                         placeholder="Share a calm progress note with everyone in this space..."
-                        className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                        className="flex-1 min-w-[180px] min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm"
                       />
                       <button
                         type="button"
@@ -919,13 +917,13 @@ export const ClearPathConnectPanel: React.FC<ClearPathConnectPanelProps> = ({
 
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-700">Add Progress Summary</label>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap sm:flex-nowrap gap-2">
                       <input
                         type="text"
                         value={newSummaryText}
                         onChange={e => setNewSummaryText(e.target.value)}
                         placeholder="Short milestone summary..."
-                        className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                        className="flex-1 min-w-[180px] min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm"
                       />
                       <button
                         type="button"

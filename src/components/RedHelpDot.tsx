@@ -126,8 +126,8 @@ export const RedHelpDot: React.FC<RedHelpDotProps> = ({
           compact
             ? 'p-1.5 hover:bg-rose-50 border border-rose-200/80 bg-white'
             : iconOnlyMobile
-            ? 'w-8 h-8 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 shadow-2xs'
-            : 'px-2.5 py-1.5 bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 shadow-2xs'
+            ? 'w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 shadow-2xs shrink-0'
+            : 'px-2.5 py-1.5 bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 shadow-2xs shrink-0'
         }`}
         aria-label={language === 'ml' ? 'വ്യക്തതയ്ക്കായി ക്ലിക്ക് ചെയ്യുക' : 'Open Clarity Guide for this page'}
         title={language === 'ml' ? 'സംശയനിവാരണം' : 'Clarity: Who this is for & how it works'}
@@ -157,7 +157,7 @@ export const RedHelpDot: React.FC<RedHelpDotProps> = ({
             role="dialog"
             aria-modal="false"
             aria-label={title}
-            className="fixed inset-x-3 top-18 sm:left-auto sm:right-6 sm:top-20 sm:w-[375px] max-h-[78dvh] overflow-y-auto bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 p-4 sm:p-5 text-left animate-in fade-in duration-150"
+            className="fixed inset-x-3 top-[4.5rem] sm:left-auto sm:right-6 sm:top-20 sm:w-[375px] max-h-[78dvh] overflow-y-auto bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 p-4 sm:p-5 text-left animate-in fade-in duration-150"
           >
             <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5 min-w-0">

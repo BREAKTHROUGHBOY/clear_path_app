@@ -492,6 +492,7 @@ export function createClearPathApiRouter(
     res: Response;
   }
   const sseSubscribers = new Set<SseSubscriber>();
+  const publicDirectorySubscribers = new Set<Response>();
 
   const emitRealtimeEvent = (options: RealtimeEmitOptions) => {
     const serialized = JSON.stringify({
@@ -506,6 +507,24 @@ export function createClearPathApiRouter(
           sub.res.write(`event: ${options.event}\ndata: ${serialized}\n\n`);
         } catch {
           sseSubscribers.delete(sub);
+        }
+      }
+    }
+    if (
+      options.broadcastAll &&
+      (options.event === 'directory:updated' ||
+        options.event === 'availability:updated' ||
+        options.event === 'user:registered')
+    ) {
+      const publicPayload = JSON.stringify({
+        event: options.event,
+        timestamp: new Date().toISOString(),
+      });
+      for (const pubRes of publicDirectorySubscribers) {
+        try {
+          pubRes.write(`event: ${options.event}\ndata: ${publicPayload}\n\n`);
+        } catch {
+          publicDirectorySubscribers.delete(pubRes);
         }
       }
     }
@@ -761,7 +780,22 @@ export function createClearPathApiRouter(
     saveDb(db);
     emitRealtimeEvent({
       event: 'user:registered',
-      payload: { userId: user.id, name: user.name, username: user.username, role: user.role },
+      payload: {
+        userId: user.id,
+        name: user.name,
+        username: user.username,
+        role: user.role,
+        workspaceRole: user.workspaceRole,
+      },
+      broadcastAll: true,
+    });
+    emitRealtimeEvent({
+      event: 'directory:updated',
+      payload: {
+        userId: user.id,
+        role: user.role,
+        workspaceRole: user.workspaceRole,
+      },
       broadcastAll: true,
     });
     if (role === 'therapist' && verificationStatus === 'approved') {
@@ -824,6 +858,11 @@ export function createClearPathApiRouter(
         `Signed in as ${existing.name} (@${existing.username}, ${existing.role})`
       );
       saveDb(db);
+      emitRealtimeEvent({
+        event: 'directory:updated',
+        payload: { userId: existing.id, workspaceRole: existing.workspaceRole },
+        broadcastAll: true,
+      });
       return res.json({ token, user: sanitizePublicUser(existing) });
     }
 
@@ -860,7 +899,18 @@ export function createClearPathApiRouter(
     saveDb(db);
     emitRealtimeEvent({
       event: 'user:registered',
-      payload: { userId: user.id, name: user.name, username: user.username, role: 'user' },
+      payload: {
+        userId: user.id,
+        name: user.name,
+        username: user.username,
+        role: 'user',
+        workspaceRole: user.workspaceRole,
+      },
+      broadcastAll: true,
+    });
+    emitRealtimeEvent({
+      event: 'directory:updated',
+      payload: { userId: user.id, workspaceRole: user.workspaceRole },
       broadcastAll: true,
     });
     return res.status(201).json({ token, user: sanitizePublicUser(user) });
@@ -945,9 +995,7 @@ export function createClearPathApiRouter(
     const specialization = req.body?.specialization ? String(req.body.specialization).trim() : undefined;
     const district = req.body?.district ? String(req.body.district).trim() : undefined;
     const isQuickUnlockCode = isExactRestrictedTherapistCode(rawAuthority);
-    const seedSamplePatients = isQuickUnlockCode
-      ? req.body?.seedSamplePatients === true
-      : req.body?.seedSamplePatients !== false;
+    const seedSamplePatients = req.body?.seedSamplePatients === true;
 
     const cleanUsername = rawIdentifier
       .toLowerCase()
@@ -1094,6 +1142,11 @@ export function createClearPathApiRouter(
       },
       broadcastAll: true,
     });
+    emitRealtimeEvent({
+      event: 'directory:updated',
+      payload: { userId: therapist.id, role: 'therapist', workspaceRole: 'therapist' },
+      broadcastAll: true,
+    });
 
     return res.json({
       token,
@@ -1203,6 +1256,20 @@ export function createClearPathApiRouter(
         detail: `Clinician @${user.username} verified immediately via restricted therapist code`,
       });
       saveDb(db);
+      emitRealtimeEvent({
+        event: 'availability:updated',
+        payload: {
+          therapistId: user.id,
+          verificationStatus: user.verificationStatus,
+          availabilityStatus: user.availabilityStatus || 'available',
+        },
+        broadcastAll: true,
+      });
+      emitRealtimeEvent({
+        event: 'directory:updated',
+        payload: { userId: user.id, role: 'therapist', workspaceRole: 'therapist' },
+        broadcastAll: true,
+      });
 
       return res.json({ user: sanitizePublicUser(user) });
     }
@@ -1713,6 +1780,35 @@ export function createClearPathApiRouter(
     });
   });
 
+  // Read-only public SSE ping stream (no user PII) so unauthenticated visitors see new therapist directory updates live
+  router.get('/realtime/public-stream', (req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    if (typeof (res as any).flushHeaders === 'function') {
+      (res as any).flushHeaders();
+    }
+    publicDirectorySubscribers.add(res);
+    res.write(`event: connected\ndata: ${JSON.stringify({ event: 'connected', timestamp: new Date().toISOString() })}\n\n`);
+
+    const heartbeat = setInterval(() => {
+      try {
+        res.write(`: ping\n\n`);
+      } catch {
+        clearInterval(heartbeat);
+        publicDirectorySubscribers.delete(res);
+      }
+    }, 25000);
+    if (typeof heartbeat.unref === 'function') {
+      heartbeat.unref();
+    }
+    req.on('close', () => {
+      clearInterval(heartbeat);
+      publicDirectorySubscribers.delete(res);
+    });
+  });
+
   // =========================================================
   // 2. ADMIN VERIFICATION WORKFLOW, ASSIGNMENTS & AUDIT LOGS
   // =========================================================
@@ -1971,6 +2067,11 @@ export function createClearPathApiRouter(
         payload: { therapistId: target.id, verificationStatus: target.verificationStatus },
         broadcastAll: true,
       });
+      emitRealtimeEvent({
+        event: 'directory:updated',
+        payload: { userId: target.id, role: 'therapist', workspaceRole: 'therapist' },
+        broadcastAll: true,
+      });
       res.json({ therapist: sanitizePublicUser(target) });
     }
   );
@@ -2099,6 +2200,18 @@ export function createClearPathApiRouter(
         detail: `Therapist created time-limited client invitation (${invitation.code})`,
       });
       saveDb(db);
+      if (matchedClient) {
+        emitRealtimeEvent({
+          event: 'connection:updated',
+          payload: { invitationId: invitation.id, therapistId: req.authUser!.id, status: 'pending' },
+          targetUserIds: [req.authUser!.id, matchedClient.id],
+        });
+        emitRealtimeEvent({
+          event: 'notification:new',
+          payload: { title: `Care invite from ${req.authUser!.name}`, invitationId: invitation.id },
+          targetUserIds: [matchedClient.id],
+        });
+      }
 
       // Privacy safeguard: do NOT reveal matchedClient existence in public response
       return res.status(201).json({
@@ -2736,6 +2849,11 @@ export function createClearPathApiRouter(
         event: 'patient:assigned',
         payload: { clientId: clientUser.id, therapistId: req.authUser!.id },
         targetUserIds: [clientUser.id, req.authUser!.id],
+      });
+      emitRealtimeEvent({
+        event: 'directory:updated',
+        payload: { userId: clientUser.id, connectedWith: req.authUser!.id },
+        broadcastAll: true,
       });
       return res.status(201).json({ connection: conn, client: sanitizePublicUser(clientUser) });
     }
@@ -3418,7 +3536,9 @@ export function createClearPathApiRouter(
         .filter(c => c.therapistId === therapistId && c.status === 'accepted')
         .map(c => c.clientId)
     );
-    return db.users.filter(u => u.role === 'user' && connectedIds.has(u.id));
+    return db.users.filter(
+      u => u.role === 'user' && !isStarterSampleClientId(u.id) && connectedIds.has(u.id)
+    );
   };
 
   // Adaptive Therapist Attention Engine (Innovation B):
@@ -3586,7 +3706,7 @@ export function createClearPathApiRouter(
         .map(c => [c.clientId, c])
     );
     return db.users
-      .filter(u => u.role === 'user')
+      .filter(u => u.role === 'user' && !isStarterSampleClientId(u.id))
       .map(u => {
         const conn = connMap.get(u.id);
         return {
@@ -3595,6 +3715,7 @@ export function createClearPathApiRouter(
           name: u.name,
           district: u.district || 'Not specified',
           ageRange: u.ageRange || 'young_adult',
+          workspaceRole: u.workspaceRole || 'personal',
           createdAt: u.createdAt,
           updatedAt: u.updatedAt,
           isConnected: conn?.status === 'accepted',

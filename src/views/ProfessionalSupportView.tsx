@@ -918,7 +918,7 @@ export const ProfessionalSupportView: React.FC<Props> = ({ onSelectTab }) => {
             </h2>
 
             {directoryTotals && (
-              <div className="grid grid-cols-3 gap-2.5 text-xs tabular-nums">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs tabular-nums">
                 <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                   <div className="text-[10px] font-semibold text-slate-500">Registered Therapists</div>
                   <div className="text-base font-extrabold text-slate-900">{directoryTotals.totalRegistered}</div>

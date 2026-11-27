@@ -153,7 +153,8 @@ export const AuthModal: React.FC<Props> = ({
     uname: string,
     pwd: string,
     displayName?: string,
-    age?: string
+    age?: string,
+    workspaceRole?: 'personal' | 'supporter' | 'learner' | 'community'
   ) => {
     try {
       const loginRes = await fetch('/api/auth/login', {
@@ -163,7 +164,20 @@ export const AuthModal: React.FC<Props> = ({
       });
       if (loginRes.ok) {
         const data = await loginRes.json();
-        if (data.token && data.user) setServerSession(data.token, data.user);
+        if (data.token && data.user) {
+          if (workspaceRole && data.user.role === 'user') {
+            await fetch('/api/auth/workspace-role', {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${data.token}`,
+              },
+              body: JSON.stringify({ workspaceRole }),
+            }).catch(() => {});
+            data.user = { ...data.user, workspaceRole };
+          }
+          setServerSession(data.token, data.user);
+        }
         return data;
       }
       if (displayName) {
@@ -176,6 +190,7 @@ export const AuthModal: React.FC<Props> = ({
             password: pwd,
             role: 'user',
             ageRange: age,
+            workspaceRole: workspaceRole || 'personal',
           }),
         });
         if (regRes.ok) {
@@ -221,7 +236,7 @@ export const AuthModal: React.FC<Props> = ({
           lastSelectedRole: preservedRole,
           lastLoginAt: new Date().toISOString(),
         };
-        await syncUserBackendSession(unameClean, password, updated.name, updated.ageRange);
+        await syncUserBackendSession(unameClean, password, updated.name, updated.ageRange, preservedRole);
         setPortalMode('none');
         saveUserProfile(updated);
         setSuccessMsg(t('loginSuccess'));
@@ -244,6 +259,23 @@ export const AuthModal: React.FC<Props> = ({
         return;
       }
       const srvData = await srvRes.json();
+      const targetWorkspaceRole =
+        intendedRole ||
+        currentRole ||
+        (srvData.user.workspaceRole as UserProfile['lastSelectedRole']) ||
+        'personal';
+
+      if (srvData.user.role === 'user' && targetWorkspaceRole) {
+        await fetch('/api/auth/workspace-role', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${srvData.token}`,
+          },
+          body: JSON.stringify({ workspaceRole: targetWorkspaceRole }),
+        }).catch(() => {});
+        srvData.user = { ...srvData.user, workspaceRole: targetWorkspaceRole };
+      }
       setServerSession(srvData.token, srvData.user);
 
       if (srvData.user.role === 'therapist') {
@@ -326,7 +358,9 @@ export const AuthModal: React.FC<Props> = ({
         return;
       }
 
-      // Attempt backend user creation first so IDs align cleanly
+      const resolvedRole = resolveRoleFromReason(primaryReason);
+
+      // Attempt backend user creation first so IDs align cleanly across all 5 roles
       let serverId = `user-${Date.now()}`;
       try {
         const regRes = await fetch('/api/auth/register', {
@@ -337,6 +371,7 @@ export const AuthModal: React.FC<Props> = ({
             name: name.trim(),
             password,
             role: 'user',
+            workspaceRole: resolvedRole,
             ageRange,
           }),
         });
@@ -361,7 +396,6 @@ export const AuthModal: React.FC<Props> = ({
         hashString(securityAnswer.toLowerCase().trim()),
       ]);
 
-      const resolvedRole = resolveRoleFromReason(primaryReason);
       const newProfile: UserProfile = {
         id: serverId,
         name: name.trim(),

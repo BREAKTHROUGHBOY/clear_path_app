@@ -1,0 +1,777 @@
+{
+  "users": [
+    {
+      "id": "admin-platform-1",
+      "username": "123456",
+      "name": "ClearPath Platform Administrator",
+      "email": "admin@clearpath.local",
+      "passwordHash": "0f2c523b5ab98093058d17ff0c42b75d:9ca0e8e37c0c6e685a39f0d84053c70721352d1c5fe9ca87b6cac319ef6bec29844d97d6c58c9a661cb3faf75554c314ae125ba7db93fb50660074b35c0098db",
+      "role": "admin",
+      "verificationStatus": "approved",
+      "district": "Thiruvananthapuram",
+      "createdAt": "2026-11-27T04:20:12.269Z"
+    },
+    {
+      "id": "ther-mwyha5f0-333fe111",
+      "username": "dr_arun",
+      "name": "Dr.Arun",
+      "passwordHash": "89fb2640c805d6fa0577ae4500641411:b2807f16d52aa4040bc710fe7023171ad4b2cc261482c2b88764f654e648adf3024f93cb51233a390a6573341f156c470f3e8cfcf472df013cc505e999e356b5",
+      "role": "therapist",
+      "verificationStatus": "approved",
+      "professionalCategory": "clinical_psychologist",
+      "qualifications": "M.Phil Clinical Psychology / Certified De-Addiction Specialist",
+      "licenseNumber": "RESTRICTED-CODE-VERIFIED",
+      "institution": "ClearPath Clinical Partner",
+      "areaOfPractice": "Addiction Recovery & Clinical Care",
+      "specialization": "Addiction Recovery & Clinical Care",
+      "district": "Ernakulam",
+      "supportingDocRef": "RESTRICTED-CODE-VERIFIED",
+      "bio": "Authorized ClearPath Clinical Practitioner",
+      "workScope": {
+        "allowedSpecializations": [
+          "Addiction Recovery",
+          "Youth & Family Counselling",
+          "CBT & Relapse Prevention"
+        ],
+        "maxActivePatients": 40,
+        "allowDirectOnboarding": true,
+        "allowClinicalNotes": true,
+        "adminScopeNote": ""
+      },
+      "createdAt": "2026-11-27T04:25:21.982Z"
+    },
+    {
+      "id": "ther-mwyhhjao-1c94e92c",
+      "username": "dr_anuj",
+      "name": "Dr.Anuj",
+      "passwordHash": "816d95245b9b3e3ddf42a01ed2472305:cc1e1911867a7c9773ff9b0e143b1779f3fc3cf2ffd0a75e116f1349a15d2ea8c1b57774ae0164e4d08e5a63676ad3c8ab5cd3a34a1c68d61876cb6e7dffeaa8",
+      "role": "therapist",
+      "verificationStatus": "approved",
+      "professionalCategory": "clinical_psychologist",
+      "qualifications": "M.Phil Clinical Psychology / Certified De-Addiction Specialist",
+      "licenseNumber": "RESTRICTED-CODE-VERIFIED",
+      "institution": "ClearPath Clinical Partner",
+      "areaOfPractice": "Addiction Recovery & Clinical Care",
+      "specialization": "Addiction Recovery & Clinical Care",
+      "district": "Ernakulam",
+      "supportingDocRef": "RESTRICTED-CODE-VERIFIED",
+      "bio": "Authorized ClearPath Clinical Practitioner",
+      "workScope": {
+        "allowedSpecializations": [
+          "Addiction Recovery",
+          "Youth & Family Counselling",
+          "CBT & Relapse Prevention"
+        ],
+        "maxActivePatients": 40,
+        "allowDirectOnboarding": true,
+        "allowClinicalNotes": true,
+        "adminScopeNote": ""
+      },
+      "createdAt": "2026-11-27T04:31:06.597Z"
+    },
+    {
+      "id": "ther-mwyi8flf-2769d600",
+      "username": "dr_pratham",
+      "name": "Dr.pratham",
+      "passwordHash": "157665de07bc921b6e4ad80afed9c130:9bd700acb3bcc806b3aacd936490101f1e4925b699aae02a0b0c515567fc0129fa4949185e889706f29bb2399067acfe88a95d66d615d9e7935b405781a7f176",
+      "role": "therapist",
+      "verificationStatus": "approved",
+      "professionalCategory": "clinical_psychologist",
+      "qualifications": "M.Phil Clinical Psychology / Certified De-Addiction Specialist",
+      "licenseNumber": "123456",
+      "institution": "ClearPath Clinical Partner",
+      "areaOfPractice": "Addiction Recovery & Clinical Care",
+      "specialization": "Addiction Recovery & Clinical Care",
+      "district": "Ernakulam",
+      "supportingDocRef": "AUTH-KEY-123456",
+      "bio": "Authorized ClearPath Clinical Practitioner",
+      "workScope": {
+        "allowedSpecializations": [
+          "Addiction Recovery",
+          "Youth & Family Counselling",
+          "CBT & Relapse Prevention"
+        ],
+        "maxActivePatients": 40,
+        "allowDirectOnboarding": true,
+        "allowClinicalNotes": true,
+        "adminScopeNote": ""
+      },
+      "createdAt": "2026-11-27T04:52:01.475Z"
+    },
+    {
+      "id": "cli_arjun_69d600",
+      "username": "arjun_care_69d600",
+      "name": "Arjun Nair",
+      "email": "arjun.nair@example.org",
+      "passwordHash": "c5c9efc1a0b23c7e59bbe6ed77611f42:c26025b421b3560534a87005a1c921dd6f287adafd203216aff3b20b12c28b56df73a6c0431de009b78d23612569eb8b664ca9ecd7fb223b7e283c7c76a20e65",
+      "role": "user",
+      "verificationStatus": "approved",
+      "ageRange": "young_adult",
+      "district": "Ernakulam",
+      "createdAt": "2026-11-27T04:52:01.476Z"
+    },
+    {
+      "id": "cli_meera_69d600",
+      "username": "meera_care_69d600",
+      "name": "Meera Krishnan",
+      "email": "meera.k@example.org",
+      "passwordHash": "67a65e51116cfc86466ad2c3f89d25f9:3e930e0a41d46da29d931bcf1878995306da393bbba4ba22a981146dd4eb6db9f574a0a2c0e17c0d8d0ed149c706bb1d757303aa209caa7905298f46bc41d2ce",
+      "role": "user",
+      "verificationStatus": "approved",
+      "ageRange": "adult",
+      "district": "Thrissur",
+      "createdAt": "2026-11-27T04:52:01.476Z"
+    },
+    {
+      "id": "usr-mwyiamdq-351ed58b",
+      "username": "arun",
+      "name": "Arun",
+      "passwordHash": "16ea2fb81da11c8f2f9b4cf325fcad3f:b4fa56809bea0e21723b521cd30e55ac51c84bc91bc16d37dc0e752b94931271c1e202688ffd22d40390366952df5eef3ed98c624063fb6ef9c9222e727e7b3d",
+      "role": "user",
+      "verificationStatus": "approved",
+      "ageRange": "young_adult",
+      "workspaceRole": "personal",
+      "createdAt": "2026-11-27T04:53:43.549Z",
+      "updatedAt": "2026-11-27T04:53:44.135Z"
+    }
+  ],
+  "sessions": [
+    {
+      "token": "efb38155be06e2774a2b74b3717206d41dbd2bfddfc5f6d1989f51f1fa22e766",
+      "userId": "ther-mwyhhjao-1c94e92c",
+      "createdAt": "2026-11-27T04:31:06.597Z",
+      "expiresAt": "2026-12-04T04:31:06.597Z"
+    },
+    {
+      "token": "346c3cdd49700957f4f9b090184bb0882b412394043de595982624d5f9027537",
+      "userId": "usr-mwyiamdq-351ed58b",
+      "createdAt": "2026-11-27T04:53:43.549Z",
+      "expiresAt": "2026-12-04T04:53:43.549Z"
+    }
+  ],
+  "connections": [
+    {
+      "id": "conn-mwyi8fqe-585383a0",
+      "clientId": "cli_arjun_69d600",
+      "clientName": "Arjun Nair",
+      "therapistId": "ther-mwyi8flf-2769d600",
+      "therapistName": "Dr.pratham",
+      "status": "accepted",
+      "initiatedBy": "user",
+      "consentGrantedAt": "2026-11-27T04:52:01.476Z",
+      "createdAt": "2026-11-27T04:52:01.476Z"
+    },
+    {
+      "id": "conn-mwyi8fqe-37dafa6b",
+      "clientId": "cli_meera_69d600",
+      "clientName": "Meera Krishnan",
+      "therapistId": "ther-mwyi8flf-2769d600",
+      "therapistName": "Dr.pratham",
+      "status": "accepted",
+      "initiatedBy": "therapist",
+      "consentGrantedAt": "2026-11-27T04:52:01.476Z",
+      "createdAt": "2026-11-27T04:52:01.476Z"
+    }
+  ],
+  "invitations": [],
+  "permissionGrants": [
+    {
+      "id": "perm-mwyi8fqe-a61b3256",
+      "connectionId": "conn-mwyi8fqe-585383a0",
+      "clientId": "cli_arjun_69d600",
+      "clientName": "Arjun Nair",
+      "therapistId": "ther-mwyi8flf-2769d600",
+      "therapistName": "Dr.pratham",
+      "categories": [
+        "background",
+        "substances",
+        "screening_results",
+        "screening_responses",
+        "goals",
+        "weekly_reports",
+        "cbt_reflections",
+        "assignments",
+        "appointments",
+        "attachments"
+      ],
+      "accessMode": "continuing",
+      "purpose": "Collaborative CBT & evening trigger stabilization",
+      "allowWeeklyUpdates": true,
+      "allowSelectedActivities": true,
+      "allowBidirectionalFeedback": true,
+      "authorizedAt": "2026-11-27T04:52:01.476Z",
+      "status": "active"
+    },
+    {
+      "id": "perm-mwyi8fqe-b6c50804",
+      "connectionId": "conn-mwyi8fqe-37dafa6b",
+      "clientId": "cli_meera_69d600",
+      "clientName": "Meera Krishnan",
+      "therapistId": "ther-mwyi8flf-2769d600",
+      "therapistName": "Dr.pratham",
+      "categories": [
+        "background",
+        "substances",
+        "goals",
+        "assignments",
+        "weekly_reports",
+        "appointments"
+      ],
+      "accessMode": "continuing",
+      "purpose": "Sleep medication taper monitoring & routine rebuilding",
+      "allowWeeklyUpdates": true,
+      "allowSelectedActivities": true,
+      "allowBidirectionalFeedback": true,
+      "authorizedAt": "2026-11-27T04:52:01.476Z",
+      "status": "active"
+    }
+  ],
+  "permissionHistory": [],
+  "substanceConcerns": [
+    {
+      "id": "subc-mwyi8fqf-e1d3d9c8",
+      "userId": "cli_arjun_69d600",
+      "catalogueId": "sub_1",
+      "catalogueNumber": 1,
+      "name": "Alcohol (Beer, Wine, Spirits, Toddy / Local Liquor)",
+      "parentCategory": "Alcohol, Nicotine & Cannabis",
+      "isCustom": false,
+      "verificationStatus": "catalogue",
+      "isMedication": false,
+      "createdAt": "2026-11-27T04:52:01.476Z",
+      "updatedAt": "2026-11-27T04:52:01.476Z"
+    },
+    {
+      "id": "subc-mwyi8fqf-a08193ee",
+      "userId": "cli_arjun_69d600",
+      "catalogueId": "custom",
+      "name": "Evening calm herbal mix packet",
+      "isCustom": true,
+      "customOriginalText": "Evening calm herbal mix packet",
+      "customExplanation": "Bought from local shop; unsure of exact ingredients and wants to verify in session.",
+      "verificationStatus": "unverified",
+      "isMedication": false,
+      "createdAt": "2026-11-27T04:52:01.476Z",
+      "updatedAt": "2026-11-27T04:52:01.476Z"
+    },
+    {
+      "id": "subc-mwyi8fqf-cd4a4b91",
+      "userId": "cli_meera_69d600",
+      "catalogueId": "sub_17",
+      "catalogueNumber": 17,
+      "name": "Benzodiazepines / Anti-Anxiety Tablets (e.g., Alprazolam, Diazepam)",
+      "parentCategory": "Sedatives & Sleep Medications",
+      "isCustom": false,
+      "verificationStatus": "catalogue",
+      "isMedication": true,
+      "prescriptionDetails": {
+        "prescribedByProfessional": "yes",
+        "concernNature": "as_prescribed",
+        "discussingWithClinician": "yes"
+      },
+      "createdAt": "2026-11-27T04:52:01.476Z",
+      "updatedAt": "2026-11-27T04:52:01.476Z"
+    }
+  ],
+  "intakeSessions": [],
+  "supportPlans": [
+    {
+      "id": "splan-mwyi8fqf-e8e2d9da",
+      "userId": "cli_arjun_69d600",
+      "selectedPaths": [
+        "guided_cbt",
+        "cognitive_reset",
+        "weekly_review"
+      ],
+      "pathwayReasons": [],
+      "objectives": [
+        "Keep evening phone check-in steady after 7 PM",
+        "Practice 2-minute Urge Wave Rider before dinner"
+      ],
+      "approaches": [
+        "Trigger Mapping",
+        "Breath Cadence Reset"
+      ],
+      "educationalActivities": [],
+      "userDefinedActivities": [],
+      "nextSteps": [
+        "Complete daily log voice or text check-in for 5 evenings"
+      ],
+      "reviewDate": "2026-12-04",
+      "updatedAt": "2026-11-27T04:52:01.476Z"
+    },
+    {
+      "id": "splan-mwyi8fqf-4b558fff",
+      "userId": "cli_meera_69d600",
+      "selectedPaths": [
+        "sleep_hygiene",
+        "prescription_tracking"
+      ],
+      "pathwayReasons": [],
+      "objectives": [
+        "Consistent 10:30 PM wind-down schedule",
+        "Track morning energy clarity"
+      ],
+      "approaches": [
+        "Sleep Routine Anchor",
+        "Weekly Check-In"
+      ],
+      "educationalActivities": [],
+      "userDefinedActivities": [],
+      "nextSteps": [
+        "Dim screens 30 mins before sleep"
+      ],
+      "reviewDate": "2026-12-07",
+      "updatedAt": "2026-11-27T04:52:01.476Z"
+    }
+  ],
+  "carePlanRevisions": [],
+  "carePlanProposals": [],
+  "reports": [
+    {
+      "id": "rep-mwyi8fqf-35e6e9d7",
+      "version": 1,
+      "clientId": "cli_arjun_69d600",
+      "clientName": "Arjun Nair",
+      "therapistId": "ther-mwyi8flf-2769d600",
+      "therapistName": "Dr.pratham",
+      "title": "Initial Therapy Support Summary",
+      "dateRange": {
+        "from": "2026-11-27",
+        "to": "2026-11-27"
+      },
+      "sectionsIncluded": [
+        "substances",
+        "goals",
+        "support_plan"
+      ],
+      "sourceManifest": {
+        "substances": {
+          "source": "user",
+          "recordedAt": "2026-11-27T04:52:01.476Z"
+        },
+        "support_plan": {
+          "source": "user",
+          "recordedAt": "2026-11-27T04:52:01.476Z"
+        }
+      },
+      "payload": {
+        "goals": [
+          "Steady 7 PM routine",
+          "Open discussion on evening herbal sachet"
+        ],
+        "substances": [
+          "Alcohol (Catalogue #1)",
+          "Evening calm herbal mix packet (Unverified — awaiting review)"
+        ]
+      },
+      "deliveredAt": "2026-11-27T04:52:01.476Z",
+      "status": "delivered"
+    }
+  ],
+  "assignments": [
+    {
+      "id": "assign-mwyi8fqf-48795253",
+      "clientId": "cli_arjun_69d600",
+      "therapistId": "ther-mwyi8flf-2769d600",
+      "therapistName": "Dr.pratham",
+      "type": "cbt_exercise",
+      "title": "Evening Trigger Mapping (5-Min Log)",
+      "purpose": "Notice what happens right before 7 PM stress spikes without self-judgment.",
+      "instructions": "Record 1 evening cue in Daily Log (voice or text) and pick one 2-minute Cognitive Lab reset.",
+      "startDate": "2026-11-27",
+      "dueDate": "2026-12-02",
+      "status": "completed",
+      "clientReflection": "Taking an evening walk after college really lowered the craving wave.",
+      "createdAt": "2026-11-27T04:52:01.476Z",
+      "updatedAt": "2026-11-27T04:52:01.476Z"
+    },
+    {
+      "id": "assign-mwyi8fqf-5da691fe",
+      "clientId": "cli_meera_69d600",
+      "therapistId": "ther-mwyi8flf-2769d600",
+      "therapistName": "Dr.pratham",
+      "type": "weekly_plan",
+      "title": "Screen-Free Sleep Wind-Down",
+      "purpose": "Protect restorative sleep rhythm alongside prescribed care.",
+      "instructions": "Dim bright phone screens 30 minutes before bedtime on 4 nights this week.",
+      "startDate": "2026-11-27",
+      "status": "in_progress",
+      "createdAt": "2026-11-27T04:52:01.476Z",
+      "updatedAt": "2026-11-27T04:52:01.476Z"
+    }
+  ],
+  "weeklyProgress": [
+    {
+      "id": "wp-mwyi8fqf-5443124c",
+      "clientId": "cli_arjun_69d600",
+      "clientName": "Arjun Nair",
+      "therapistId": "ther-mwyi8flf-2769d600",
+      "weekStarting": "2026-11-27",
+      "completedActivities": [
+        "Morning walk",
+        "Mindful breathing",
+        "Evening Trigger Mapping"
+      ],
+      "goalsWorkedOn": [
+        "Steady evening routine"
+      ],
+      "difficulties": "Social pressure around weekend hangout spots felt challenging on Friday.",
+      "whatHelped": "Using the pre-planned 5-second exit line and calling a friend.",
+      "discussionTopics": "Weekend social triggers & herbal calm packet verification",
+      "questionsForTherapist": "Can we review the herbal calm packet ingredients in our next session?",
+      "createdAt": "2026-11-27T04:52:01.476Z"
+    }
+  ],
+  "appointmentNotes": [
+    {
+      "id": "appt-mwyi8fqf-7918da2e",
+      "clientId": "cli_arjun_69d600",
+      "therapistId": "ther-mwyi8flf-2769d600",
+      "therapistName": "Dr.pratham",
+      "appointmentDate": "2026-11-29",
+      "appointmentTime": "11:00",
+      "topicsToDiscuss": [
+        "Weekend social pressure coping",
+        "Review herbal sachet note"
+      ],
+      "clientQuestions": [
+        "Best calm response when peers offer drinks?"
+      ],
+      "noteText": "Pre-session clinical preparation check-in scheduled.",
+      "followUpReminderDate": "2026-12-04",
+      "status": "upcoming",
+      "createdAt": "2026-11-27T04:52:01.476Z",
+      "updatedAt": "2026-11-27T04:52:01.476Z"
+    }
+  ],
+  "clinicalNotes": [],
+  "therapistReferrals": [],
+  "messages": [
+    {
+      "id": "msg-mwyi8fqf-0d9b94c9",
+      "connectionId": "conn-mwyi8fqe-37dafa6b",
+      "clientId": "cli_meera_69d600",
+      "therapistId": "ther-mwyi8flf-2769d600",
+      "senderId": "cli_meera_69d600",
+      "senderRole": "user",
+      "senderName": "Meera Krishnan",
+      "text": "Hello Doctor, sleep was much steadier on Tuesday and Wednesday this week. Looking forward to Thursday check-in.",
+      "createdAt": "2026-11-27T04:52:01.476Z"
+    }
+  ],
+  "role1DailyLogs": [],
+  "role1Goals": [],
+  "role1CalendarEvents": [],
+  "role1Assessments": [],
+  "personalProfiles": [
+    {
+      "userId": "usr-mwyiamdq-351ed58b",
+      "onboarding": {
+        "primaryNeed": "I want to understand my situation.",
+        "ageRange": "18_24",
+        "currentlyInProfessionalCare": "yes",
+        "hasTherapistAccess": "yes",
+        "assistanceTypes": [
+          "Understanding and information.",
+          "Building a gentle weekly life-rebuild rhythm."
+        ],
+        "preferredSupportMethods": [
+          "Understanding and information.",
+          "Building a gentle weekly life-rebuild rhythm."
+        ],
+        "reminderPreference": "gentle_in_app",
+        "minorConfidentialityAck": true,
+        "language": "en",
+        "storagePreference": "private",
+        "supportPreferences": {
+          "reminders": true,
+          "trustedSupporter": false,
+          "professionalFinder": true
+        },
+        "journeyStage": "starting_change",
+        "clinicalTreatmentStatus": "clinician_confirmed_treatment",
+        "educationLevel": "+2 / Higher Secondary",
+        "employmentStatus": "Looking for opportunities",
+        "existingSkills": [],
+        "personalGoals": [
+          "Steady daily routine & sleep",
+          "Learn practical job or trade skills"
+        ],
+        "familySocialSupport": "some",
+        "immediateNeeds": [
+          "sleep_routine",
+          "education_skills",
+          "professional_care"
+        ],
+        "completed": true,
+        "personalizedPathway": {
+          "careStatusLabel": "Clinician-Confirmed Care (Self-Reported Enrollment)",
+          "careStatusDetail": "You indicated you are already in formal clinical or de-addiction care. ClearPath supports daily routine and life rebuilding alongside your doctor or counsellor.",
+          "isFormalTreatmentConfirmed": true,
+          "focusAreas": [
+            "Calm daily routine & craving awareness",
+            "Verified Kerala/India skills, training & work readiness",
+            "Predictable sleep & daily anchor habits"
+          ],
+          "firstGentleStep": "Review nearby verified Kerala clinics or call toll-free 14405 if you ever want confidential human support.",
+          "weeklyRhythm": "Gentle daily rhythm: 1 short check-in, 1 evening calm reset when needed, and 1 skill/life step per week.",
+          "recommendedTabs": [
+            {
+              "tabKey": "dailylog",
+              "label": "Daily Log",
+              "reason": "Track mood, triggers, sleep, and optional craving notes privately."
+            },
+            {
+              "tabKey": "progress",
+              "label": "Progress & Reports",
+              "reason": "Inspect your monthly calendar, personal growth trends, and AI weekly/monthly reports."
+            },
+            {
+              "tabKey": "opportunities",
+              "label": "Opportunities & Skills",
+              "reason": "Explore multi-sector courses, apprenticeships, 8 life pathways, and your non-clinical Recovery Passport."
+            },
+            {
+              "tabKey": "tools",
+              "label": "Support Pathways",
+              "reason": "Short CBT tools, motivation exercises, and Kerala 14405 care map."
+            }
+          ],
+          "recommendedDevTrackIds": [
+            "dev-independence",
+            "dev-education",
+            "dev-digital",
+            "dev-vocational",
+            "dev-career"
+          ],
+          "generatedAt": "2026-11-27T04:54:12.923Z"
+        }
+      },
+      "updatedAt": "2026-11-27T05:03:53.175Z"
+    }
+  ],
+  "recoveryReports": [],
+  "opportunityProfiles": [],
+  "savedOpportunities": [],
+  "opportunityApplications": [],
+  "recoveryPassports": [
+    {
+      "headline": "",
+      "publicBio": "",
+      "sectionConsent": {
+        "acquiredSkills": true,
+        "completedTraining": true,
+        "qualifications": true,
+        "achievements": true,
+        "workExperience": true,
+        "personalGoals": true,
+        "certifications": true
+      },
+      "items": [],
+      "updatedAt": "2026-11-27T05:03:53.175Z",
+      "userId": "usr-mwyiamdq-351ed58b"
+    }
+  ],
+  "personalDevProgress": [],
+  "verifiedServices": [
+    {
+      "id": "svc-112-india",
+      "organization": "ERSS — Emergency Response Support System (India)",
+      "verifiedContact": "112",
+      "serviceType": "emergency",
+      "purposeSummary": "Immediate medical, police, breathing, overdose, seizure, or acute life-safety emergencies.",
+      "location": "All India & Kerala (District Control Rooms)",
+      "district": "All Districts",
+      "hours": "24/7 Emergency Response",
+      "officialSourceUrl": "https://112.gov.in/",
+      "lastVerified": "2026-11-01",
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "svc-14405-vimukthi",
+      "organization": "Kerala Vimukthi Mission (Mayangilla Keralam) Helpline",
+      "verifiedContact": "14405",
+      "serviceType": "state_helpline",
+      "purposeSummary": "Kerala Excise & Health confidential addiction counselling, family triage, and district treatment referrals.",
+      "location": "Kerala State (14 Districts Vimukthi De-Addiction Network)",
+      "district": "All Districts",
+      "hours": "24/7 Confidential Helpline",
+      "officialSourceUrl": "https://keralaexcise.gov.in/vimukthi/",
+      "lastVerified": "2026-11-01",
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "svc-14446-national",
+      "organization": "National Toll-Free De-Addiction Helpline (MoSJE, Govt. of India)",
+      "verifiedContact": "14446",
+      "serviceType": "national_helpline",
+      "purposeSummary": "Primary nationwide addiction support counselling and referral to accredited IRCAs and clinics.",
+      "location": "All India",
+      "district": "National",
+      "hours": "24/7 Toll-Free",
+      "officialSourceUrl": "https://socialjustice.gov.in/",
+      "lastVerified": "2026-11-01",
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "svc-14416-telemanas",
+      "organization": "Tele-MANAS National Mental Health Programme",
+      "verifiedContact": "14416",
+      "serviceType": "mental_health",
+      "purposeSummary": "Free 24/7 tele-mental health counselling with trained psychologists and psychiatrist escalation.",
+      "location": "Kerala & All India",
+      "district": "All Districts",
+      "hours": "24/7 Tele-Mental Health",
+      "officialSourceUrl": "https://telemanas.mohfw.gov.in/",
+      "lastVerified": "2026-11-01",
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "svc-1056-disha",
+      "organization": "DISHA Kerala Health Helpline",
+      "verifiedContact": "1056",
+      "serviceType": "mental_health",
+      "purposeSummary": "Kerala Health Department 24/7 tele-health, crisis counselling, and medical referral guidance.",
+      "location": "Kerala State",
+      "district": "All Districts",
+      "hours": "24/7 State Health Support",
+      "officialSourceUrl": "https://dhs.kerala.gov.in/",
+      "lastVerified": "2026-11-01",
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "svc-nimhans-vimukthi-tvm",
+      "organization": "Vimukthi De-Addiction Centre — Govt. Medical College, Thiruvananthapuram",
+      "verifiedContact": "14405 / 0471-2528300",
+      "serviceType": "treatment_centre",
+      "purposeSummary": "Clinical outpatient assessment, medically supervised care, and family counselling.",
+      "location": "Medical College Campus, Thiruvananthapuram",
+      "district": "Thiruvananthapuram",
+      "hours": "Mon–Sat OPD Hours · 24/7 Emergency Casualty",
+      "officialSourceUrl": "https://keralaexcise.gov.in/vimukthi/",
+      "lastVerified": "2026-11-01",
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "svc-vimukthi-ekm",
+      "organization": "Vimukthi Counselling & De-Addiction Unit — Ernakulam General Hospital",
+      "verifiedContact": "14405 / 0484-2360002",
+      "serviceType": "treatment_centre",
+      "purposeSummary": "District outpatient de-addiction consultation, therapy coordination, and follow-up.",
+      "location": "General Hospital Campus, Ernakulam",
+      "district": "Ernakulam",
+      "hours": "Mon–Sat 9:00 AM – 2:00 PM",
+      "officialSourceUrl": "https://keralaexcise.gov.in/vimukthi/",
+      "lastVerified": "2026-11-01",
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "svc-vimukthi-kozhikode",
+      "organization": "IMHANS & Vimukthi Clinical Addiction Unit — Kozhikode",
+      "verifiedContact": "14405 / 0495-2359352",
+      "serviceType": "treatment_centre",
+      "purposeSummary": "Specialized psychiatric, psychological, and youth-friendly substance support.",
+      "location": "Government Medical College Campus, Kozhikode",
+      "district": "Kozhikode",
+      "hours": "Mon–Sat 9:00 AM – 4:00 PM",
+      "officialSourceUrl": "https://imhans.ac.in/",
+      "lastVerified": "2026-11-01",
+      "verificationStatus": "verified"
+    }
+  ],
+  "communityOrgs": [],
+  "programmes": [],
+  "evaluations": [],
+  "communityIdeas": [],
+  "localNeeds": [],
+  "coordinationConnections": [],
+  "connectThreads": [],
+  "connectMessages": [],
+  "communityContributions": [],
+  "discoveredSignalTopics": [],
+  "actionRequests": [],
+  "auditLogs": [
+    {
+      "actorId": "usr-mwyiamdq-351ed58b",
+      "actorRole": "user",
+      "actorUsername": "arun",
+      "actorName": "Arun",
+      "section": "Authentication & Registration",
+      "action": "USER_REGISTERED",
+      "targetType": "user",
+      "targetId": "usr-mwyiamdq-351ed58b",
+      "detail": "Account @arun (user) created with status approved",
+      "id": "audit-mwyiamf1-6334a119",
+      "timestamp": "2026-11-27T04:53:43.549Z"
+    },
+    {
+      "actorId": "ther-mwyi8flf-2769d600",
+      "actorRole": "therapist",
+      "action": "USER_LOGOUT",
+      "targetType": "session",
+      "targetId": "ther-mwyi8flf-2769d600",
+      "detail": "Signed out @dr_pratham",
+      "id": "audit-mwyi9lx3-5c4402c5",
+      "timestamp": "2026-11-27T04:52:56.247Z"
+    },
+    {
+      "actorId": "ther-mwyi8flf-2769d600",
+      "actorRole": "therapist",
+      "actorUsername": "dr_pratham",
+      "actorName": "Dr.pratham",
+      "section": "Authentication",
+      "action": "THERAPIST_AUTHORITY_ACCESS",
+      "targetType": "session",
+      "targetId": "ther-mwyi8flf-2769d600",
+      "detail": "Clinician Dr.pratham (@dr_pratham) signed into Therapist Dashboard",
+      "id": "audit-mwyi8fqf-9583bf54",
+      "timestamp": "2026-11-27T04:52:01.575Z"
+    },
+    {
+      "actorId": "ther-mwyhhjao-1c94e92c",
+      "actorRole": "therapist",
+      "actorUsername": "dr_anuj",
+      "actorName": "Dr.Anuj",
+      "section": "Authentication",
+      "action": "THERAPIST_QUICK_CODE_SIGNIN",
+      "targetType": "session",
+      "targetId": "ther-mwyhhjao-1c94e92c",
+      "detail": "Clinician Dr.Anuj (@dr_anuj) signed into Therapist Dashboard",
+      "id": "audit-mwyhhjdx-caa8d874",
+      "timestamp": "2026-11-27T04:31:06.598Z"
+    },
+    {
+      "actorId": "ther-mwyha5f0-333fe111",
+      "actorRole": "therapist",
+      "action": "USER_LOGOUT",
+      "targetType": "session",
+      "targetId": "ther-mwyha5f0-333fe111",
+      "detail": "Signed out @dr_arun",
+      "id": "audit-mwyhbcqc-b7014cb7",
+      "timestamp": "2026-11-27T04:26:18.036Z"
+    },
+    {
+      "actorId": "ther-mwyha5f0-333fe111",
+      "actorRole": "therapist",
+      "actorUsername": "dr_arun",
+      "actorName": "Dr.Arun",
+      "section": "Authentication",
+      "action": "THERAPIST_QUICK_CODE_SIGNIN",
+      "targetType": "session",
+      "targetId": "ther-mwyha5f0-333fe111",
+      "detail": "Clinician Dr.Arun (@dr_arun) signed into Therapist Dashboard",
+      "id": "audit-mwyha5hb-899da53b",
+      "timestamp": "2026-11-27T04:25:21.983Z"
+    }
+  ],
+  "appControls": {
+    "allowNewSignups": true,
+    "allowTherapistDirectDiscovery": true,
+    "allowTherapistCustomCodes": true,
+    "enableAiBriefMode": true,
+    "requireOrgVerification": true,
+    "platformNotice": "",
+    "updatedAt": "2026-11-27T04:20:12.269Z"
+  }
+}

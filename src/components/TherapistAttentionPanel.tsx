@@ -72,12 +72,9 @@ export const TherapistAttentionPanel: React.FC<TherapistAttentionPanelProps> = (
             <AlertTriangle className="w-4 h-4" />
             <span>Clinician Attention Queue</span>
           </div>
-          <h2 className="text-lg font-bold mt-0.5">
-            Priority Follow-Up &amp; Review List ({items.length})
+          <h2 className="text-base sm:text-lg font-bold mt-0.5">
+            Priority Attention Queue ({items.length})
           </h2>
-          <p className={`text-sm mt-1 ${mutedClass}`}>
-            Ordered by unread messages, recent difficult check-ins, overdue plans, and unreviewed logs so nothing urgent gets missed.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">

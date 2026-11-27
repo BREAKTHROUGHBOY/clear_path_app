@@ -249,12 +249,12 @@ export const CommunitySignalsEngineView: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 max-w-full">
             <button
               type="button"
               onClick={() => setSubView('signals')}
-              className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                 subView === 'signals' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
               }`}
             >
@@ -264,7 +264,7 @@ export const CommunitySignalsEngineView: React.FC = () => {
             <button
               type="button"
               onClick={() => setSubView('actions')}
-              className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                 subView === 'actions' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
               }`}
             >
@@ -337,12 +337,12 @@ export const CommunitySignalsEngineView: React.FC = () => {
                     <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
                       <div className="space-y-1 min-w-0">
                         {renamingTopicId === topic.id ? (
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <input
                               type="text"
                               value={renameDraft}
                               onChange={e => setRenameDraft(e.target.value)}
-                              className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-semibold w-full max-w-md"
+                              className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-semibold w-full max-w-md min-w-0"
                             />
                             <button
                               type="button"
@@ -604,7 +604,7 @@ export const CommunitySignalsEngineView: React.FC = () => {
                     <p className="text-sm text-slate-700">{act.description}</p>
 
                     {/* 8-Stage Progress Stepper */}
-                    <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5">
                       {STAGE_ORDER.map((st, idx) => {
                         const reached = idx <= currentStageIdx;
                         return (
@@ -675,7 +675,7 @@ export const CommunitySignalsEngineView: React.FC = () => {
                             value={taskDrafts[act.id] || ''}
                             onChange={e => setTaskDrafts(p => ({ ...p, [act.id]: e.target.value }))}
                             placeholder="Add concrete task..."
-                            className="flex-1 min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                            className="flex-1 min-w-0 min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
                           />
                           <button
                             type="button"
@@ -685,7 +685,7 @@ export const CommunitySignalsEngineView: React.FC = () => {
                               patchAction(act.id, { addTaskTitle: title });
                               setTaskDrafts(p => ({ ...p, [act.id]: '' }));
                             }}
-                            className="min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer"
+                            className="min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer shrink-0"
                           >
                             Add
                           </button>
@@ -700,7 +700,7 @@ export const CommunitySignalsEngineView: React.FC = () => {
                             value={assigneeDrafts[act.id] ?? (act.responsibleStakeholderName || '')}
                             onChange={e => setAssigneeDrafts(p => ({ ...p, [act.id]: e.target.value }))}
                             placeholder="Assign responsible coordinator..."
-                            className="flex-1 min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                            className="flex-1 min-w-0 min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
                           />
                           <button
                             type="button"
@@ -709,7 +709,7 @@ export const CommunitySignalsEngineView: React.FC = () => {
                               if (!name) return;
                               patchAction(act.id, { responsibleStakeholderName: name });
                             }}
-                            className="min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold cursor-pointer"
+                            className="min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold cursor-pointer shrink-0"
                           >
                             Assign
                           </button>
@@ -720,7 +720,7 @@ export const CommunitySignalsEngineView: React.FC = () => {
                             value={noteDrafts[act.id] || ''}
                             onChange={e => setNoteDrafts(p => ({ ...p, [act.id]: e.target.value }))}
                             placeholder="Log progress update..."
-                            className="flex-1 min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                            className="flex-1 min-w-0 min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
                           />
                           <button
                             type="button"
@@ -730,7 +730,7 @@ export const CommunitySignalsEngineView: React.FC = () => {
                               patchAction(act.id, { updateNote: note });
                               setNoteDrafts(p => ({ ...p, [act.id]: '' }));
                             }}
-                            className="min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold cursor-pointer"
+                            className="min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold cursor-pointer shrink-0"
                           >
                             Post
                           </button>

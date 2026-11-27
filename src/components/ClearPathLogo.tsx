@@ -6,6 +6,7 @@ interface LogoProps {
   subtitle?: string;
   darkSurface?: boolean;
   hideSubtitleMobile?: boolean;
+  compactMobile?: boolean;
 }
 
 export const ClearPathLogo: React.FC<LogoProps> = ({
@@ -14,19 +15,36 @@ export const ClearPathLogo: React.FC<LogoProps> = ({
   subtitle,
   darkSurface = false,
   hideSubtitleMobile = false,
+  compactMobile = false,
 }) => {
   const iconDims =
-    size === 'sm' ? 'w-8 h-8' : size === 'lg' ? 'w-11 h-11' : 'w-9 h-9';
+    size === 'sm'
+      ? compactMobile
+        ? 'w-7 h-7 sm:w-8 sm:h-8'
+        : 'w-8 h-8'
+      : size === 'lg'
+        ? 'w-11 h-11'
+        : compactMobile
+          ? 'w-7 h-7 sm:w-9 sm:h-9'
+          : 'w-9 h-9';
 
   const titleClass =
     size === 'lg'
       ? 'text-xl font-extrabold tracking-tight'
       : size === 'sm'
-      ? 'text-sm font-extrabold tracking-tight'
-      : 'text-base font-extrabold tracking-tight';
+        ? compactMobile
+          ? 'text-[13px] sm:text-sm font-extrabold tracking-tight'
+          : 'text-sm font-extrabold tracking-tight'
+        : compactMobile
+          ? 'text-sm sm:text-base font-extrabold tracking-tight'
+          : 'text-base font-extrabold tracking-tight';
 
   return (
-    <div className="inline-flex items-center gap-2.5 select-none shrink-0">
+    <div
+      className={`inline-flex items-center select-none shrink-0 ${
+        compactMobile ? 'gap-1.5 sm:gap-2.5' : 'gap-2.5'
+      }`}
+    >
       {/* Bespoke ClearPath AI Emblem: Sculpted Deep Indigo Prism Shield + Ascending Sunrise Amber Horizon */}
       <svg
         viewBox="0 0 40 40"

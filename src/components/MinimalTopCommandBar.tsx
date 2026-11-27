@@ -11,7 +11,6 @@ import {
   Menu,
   Sun,
   Moon,
-  Search,
   Bell,
   PhoneCall,
   Globe,
@@ -124,7 +123,6 @@ export const MinimalTopCommandBar: React.FC<MinimalTopCommandBarProps> = ({
   } = useApp();
 
   const [hubOpen, setHubOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [authDefaultMode, setAuthDefaultMode] = useState<'signin' | 'signup' | 'therapist' | 'admin'>('signup');
@@ -154,16 +152,6 @@ export const MinimalTopCommandBar: React.FC<MinimalTopCommandBarProps> = ({
     }
     return n.targetRole === role || n.category === 'system';
   }).length;
-
-  const filteredFeatures = roleFeatures.filter(f => {
-    const q = searchQuery.toLowerCase();
-    if (!q) return true;
-    return (
-      f.title.toLowerCase().includes(q) ||
-      f.titleMl.toLowerCase().includes(q) ||
-      f.tagline.toLowerCase().includes(q)
-    );
-  });
 
   const handleDeepLink = (targetRole: UserRole, tab: string) => {
     if (targetRole !== role) {
@@ -203,13 +191,13 @@ export const MinimalTopCommandBar: React.FC<MinimalTopCommandBarProps> = ({
 
   return (
     <>
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-2.5 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-1.5 sm:gap-4">
-        {/* Zone 1: Protected Brand Identity + Home Button (Never hidden or squished) */}
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 min-w-0">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-2.5 sm:px-6 min-h-14 md:min-h-16 py-1.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-4">
+        {/* Zone 1: Protected Brand Identity + Home Button */}
+        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={() => setRole(null)}
-            className="inline-flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] sm:w-auto sm:h-auto sm:px-2.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 hover:text-slate-950 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 w-9 h-9 min-w-[36px] min-h-[36px] sm:w-auto sm:h-auto sm:min-h-[40px] sm:px-2.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 hover:text-slate-950 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             title={language === 'ml' ? 'ഹോം പേജ്' : 'ClearPath AI Home'}
             aria-label={language === 'ml' ? 'ഹോം പേജ്' : 'ClearPath AI Home'}
           >
@@ -220,18 +208,19 @@ export const MinimalTopCommandBar: React.FC<MinimalTopCommandBarProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('dashboard')}
-            className="text-left focus-visible:outline-2 focus-visible:outline-indigo-700 rounded-xl cursor-pointer shrink-0"
+            className="text-left focus-visible:outline-2 focus-visible:outline-indigo-700 rounded-xl cursor-pointer min-w-0"
             title={language === 'ml' ? 'പ്രധാന ഡാഷ്‌ബോർഡ്' : 'Workspace Overview'}
           >
             <ClearPathLogo
               size="sm"
+              compactMobile
               subtitle={language === 'ml' ? roleTheme.titleMl : roleTheme.title}
               hideSubtitleMobile
             />
           </button>
         </div>
 
-        {/* Zone 2: Global Clarity + Ask AI + Compact Utility Controls + Feature Hub */}
+        {/* Zone 2: Global Clarity + Helpline + Notifications + Feature Hub */}
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {/* Active tab indicator badge only on xl desktop */}
           <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80 text-xs font-semibold text-slate-700 whitespace-nowrap">
@@ -259,7 +248,7 @@ export const MinimalTopCommandBar: React.FC<MinimalTopCommandBarProps> = ({
           <button
             type="button"
             onClick={() => setEmergencyOpen(true)}
-            className="inline-flex items-center justify-center gap-1 min-h-[36px] sm:min-h-0 px-2 sm:px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center gap-1 min-h-[36px] px-2 sm:px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer shrink-0"
             title="24/7 Emergency & Vimukthi Helplines (112 / 14405)"
             aria-label="Open Emergency Helplines 112 and 14405"
           >
@@ -271,7 +260,7 @@ export const MinimalTopCommandBar: React.FC<MinimalTopCommandBarProps> = ({
           <button
             type="button"
             onClick={() => setNotifOpen(true)}
-            className="relative w-8 h-8 sm:w-auto sm:h-auto sm:p-2 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors cursor-pointer"
+            className="relative w-9 h-9 sm:w-auto sm:h-auto sm:p-2 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors cursor-pointer shrink-0"
             title={language === 'ml' ? 'അറിയിപ്പുകൾ' : 'Activity Notifications'}
             aria-label="Open Activity Notifications"
           >
@@ -283,22 +272,7 @@ export const MinimalTopCommandBar: React.FC<MinimalTopCommandBarProps> = ({
             )}
           </button>
 
-          {/* Compact 1-tap Day/Night Toggle on <sm Android screens */}
-          <button
-            type="button"
-            onClick={() => setThemeMode(themeMode === 'day' ? 'night' : 'day')}
-            className="sm:hidden w-8 h-8 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 cursor-pointer"
-            title={themeMode === 'day' ? 'Switch to Night Mode' : 'Switch to Day Mode'}
-            aria-label="Toggle Day and Night Mode"
-          >
-            {themeMode === 'day' ? (
-              <Sun className="w-4 h-4 text-amber-600" />
-            ) : (
-              <Moon className="w-4 h-4 text-amber-300" />
-            )}
-          </button>
-
-          {/* Day Mode / Night (Dark) Mode Switcher (sm+) */}
+          {/* Day Mode / Night (Dark) Mode Switcher (sm+ top bar; inside Features Hub on <sm Android) */}
           <div
             className="hidden sm:inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80"
             role="group"
@@ -336,15 +310,15 @@ export const MinimalTopCommandBar: React.FC<MinimalTopCommandBarProps> = ({
             </button>
           </div>
 
-          {/* Language Toggle */}
+          {/* Language Toggle (sm+ top bar; inside Features Hub on <sm Android) */}
           <button
             type="button"
             onClick={() => setLanguage(language === 'en' ? 'ml' : 'en')}
-            className="w-8 h-8 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[11px] sm:text-xs font-bold sm:font-semibold text-slate-700 inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
+            className="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
             title="Switch Language (English / മലയാളം)"
           >
-            <Globe className={`hidden sm:inline w-3.5 h-3.5 ${roleTheme.accentText}`} />
-            <span className="inline">{language === 'en' ? 'മല' : 'EN'}</span>
+            <Globe className={`w-3.5 h-3.5 ${roleTheme.accentText}`} />
+            <span>{language === 'en' ? 'മല' : 'EN'}</span>
           </button>
 
           {/* Account */}
@@ -360,12 +334,12 @@ export const MinimalTopCommandBar: React.FC<MinimalTopCommandBarProps> = ({
             <span className="max-w-[90px] truncate">{userProfile ? userProfile.name : t('myAccount')}</span>
           </button>
 
-          {/* Admin Console Direct Return when Admin is exploring roles */}
+          {/* Admin Console Direct Return when Admin is exploring roles (sm+ top bar; inside Features Hub on <sm) */}
           {serverAuthUser?.role === 'admin' && (
             <button
               type="button"
               onClick={() => setPortalMode('admin')}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-teal-900 hover:bg-teal-950 text-white text-xs font-bold whitespace-nowrap cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-teal-900 hover:bg-teal-950 text-white text-xs font-bold whitespace-nowrap cursor-pointer"
               title="Return to Admin Console"
             >
               <Shield className="w-3.5 h-3.5 text-amber-300" />
@@ -389,7 +363,7 @@ export const MinimalTopCommandBar: React.FC<MinimalTopCommandBarProps> = ({
             <button
               type="button"
               onClick={() => setHubOpen(v => !v)}
-              className={`inline-flex items-center justify-center w-8 h-8 sm:w-auto sm:h-auto sm:p-2.5 rounded-xl shadow-xs transition-all cursor-pointer shrink-0 ${roleTheme.hubTrigger}`}
+              className={`inline-flex items-center justify-center w-9 h-9 sm:w-auto sm:h-auto sm:p-2.5 rounded-xl shadow-xs transition-all cursor-pointer shrink-0 ${roleTheme.hubTrigger}`}
               aria-expanded={hubOpen}
               aria-label={language === 'ml' ? 'എല്ലാ ഫീച്ചറുകളും തുറക്കുക' : 'Open Features Menu'}
               title={language === 'ml' ? 'ഫീച്ചർ മെനു' : 'Features Menu'}
@@ -397,98 +371,144 @@ export const MinimalTopCommandBar: React.FC<MinimalTopCommandBarProps> = ({
               <Menu className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
             </button>
 
-            {/* Right-Anchored Visual Icon Hub Popover (Bounded cleanly on Android) */}
             {hubOpen && (
-              <div className="fixed sm:absolute inset-x-3 sm:inset-x-auto sm:right-0 top-16 sm:top-full sm:mt-2.5 sm:w-[440px] max-h-[78vh] bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 flex flex-col overflow-hidden">
-                <div className="p-4 border-b border-slate-100 bg-slate-50/80 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <div className={`text-xs font-extrabold uppercase tracking-wider ${roleTheme.accentText}`}>
-                        {language === 'ml' ? roleTheme.titleMl : roleTheme.title}
+              <>
+                <div
+                  className="fixed inset-0 bg-slate-950/35 z-40 sm:hidden"
+                  onClick={() => setHubOpen(false)}
+                  aria-hidden="true"
+                />
+                {/* Right-Anchored Visual Icon Hub Popover (Bounded cleanly on Android) */}
+                <div className="fixed sm:absolute inset-x-3 sm:inset-x-auto sm:right-0 top-[4.25rem] sm:top-full sm:mt-2.5 sm:w-[440px] max-h-[78vh] bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 flex flex-col overflow-hidden">
+                  <div className="p-4 border-b border-slate-100 bg-slate-50/80 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className={`text-xs font-extrabold uppercase tracking-wider truncate ${roleTheme.accentText}`}>
+                          {language === 'ml' ? roleTheme.titleMl : roleTheme.title}
+                        </div>
+                        <p className="text-xs text-slate-600 mt-0.5 leading-snug">
+                          {language === 'ml' ? roleTheme.builtForMl : roleTheme.builtFor}
+                        </p>
                       </div>
-                      <p className="text-xs text-slate-600 mt-0.5 leading-snug">
-                        {language === 'ml' ? roleTheme.builtForMl : roleTheme.builtFor}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setHubOpen(false)}
-                      className="min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  <div className="relative">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={e => setSearchQuery(e.target.value)}
-                      placeholder={t('searchFeatures')}
-                      className="w-full min-h-[44px] pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-slate-300"
-                      autoFocus
-                    />
-                  </div>
-                </div>
-
-                {/* Expressive 3-Column Visual Icon Launcher Grid */}
-                <div className="flex-1 overflow-y-auto p-3.5 grid grid-cols-3 gap-2.5">
-                  {filteredFeatures.map(item => {
-                    const active = item.tabKey === currentTab;
-                    const IconComp = (item.iconName && FEATURE_ICON_MAP[item.iconName]) || Compass;
-                    return (
                       <button
-                        key={item.id}
+                        type="button"
+                        onClick={() => setHubOpen(false)}
+                        className="min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg cursor-pointer shrink-0"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {/* Quick Mobile Controls (Day/Night, EN/ML, Account, Admin) — cleanly accessible without header overlap */}
+                    <div className="sm:hidden flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setThemeMode(themeMode === 'day' ? 'night' : 'day')}
+                        className="min-h-[36px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        {themeMode === 'day' ? (
+                          <Sun className="w-3.5 h-3.5 text-amber-600" />
+                        ) : (
+                          <Moon className="w-3.5 h-3.5 text-amber-400" />
+                        )}
+                        <span>{themeMode === 'day' ? (language === 'ml' ? 'പകൽ' : 'Day') : (language === 'ml' ? 'രാത്രി' : 'Night')}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setLanguage(language === 'en' ? 'ml' : 'en')}
+                        className="min-h-[36px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Globe className={`w-3.5 h-3.5 ${roleTheme.accentText}`} />
+                        <span>{language === 'en' ? 'മലയാളം' : 'English'}</span>
+                      </button>
+
+                      <button
                         type="button"
                         onClick={() => {
-                          onSelectTab(item.tabKey);
                           setHubOpen(false);
-                          setSearchQuery('');
+                          setAuthDefaultMode('signup');
+                          setAuthOpen(true);
                         }}
-                        className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center justify-center gap-1.5 cursor-pointer group ${
-                          active
-                            ? roleTheme.activeChip
-                            : 'bg-white border-slate-200/80 hover:border-slate-300 hover:bg-slate-50 text-slate-800'
-                        }`}
-                        title={language === 'ml' ? item.taglineMl : item.tagline}
+                        className="min-h-[36px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
                       >
-                        <div
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 ${
-                            active
-                              ? 'bg-white/15 text-white'
-                              : `${roleTheme.softBg} ${roleTheme.accentText}`
-                          }`}
-                        >
-                          <IconComp className="w-4 h-4" />
-                        </div>
-                        <span className="text-xs font-bold leading-snug line-clamp-2">
-                          {language === 'ml' ? item.titleMl : item.title}
-                        </span>
-                        {item.tabKey === 'connect' && connectUnreadCount > 0 && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-600 text-white tabular-nums">
-                            {connectUnreadCount}
-                          </span>
-                        )}
+                        <User className={`w-3.5 h-3.5 ${roleTheme.accentText}`} />
+                        <span className="max-w-[96px] truncate">{userProfile ? userProfile.name : t('myAccount')}</span>
                       </button>
-                    );
-                  })}
-                </div>
 
-                <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                  <span>{roleFeatures.length} tools</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHubOpen(false);
-                      onOpenRoleSwitcher();
-                    }}
-                    className={`font-bold whitespace-nowrap cursor-pointer ${roleTheme.accentText}`}
-                  >
-                    {language === 'ml' ? 'റോൾ മാറ്റുക' : 'Switch Space'} &rarr;
-                  </button>
+                      {serverAuthUser?.role === 'admin' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHubOpen(false);
+                            setPortalMode('admin');
+                          }}
+                          className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-teal-900 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Shield className="w-3.5 h-3.5 text-amber-300" />
+                          <span>Admin</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Expressive 2/3-Column Visual Icon Launcher Grid */}
+                  <div className="flex-1 overflow-y-auto p-3.5 grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+                    {roleFeatures.map(item => {
+                      const active = item.tabKey === currentTab;
+                      const IconComp = (item.iconName && FEATURE_ICON_MAP[item.iconName]) || Compass;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            onSelectTab(item.tabKey);
+                            setHubOpen(false);
+                          }}
+                          className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center justify-center gap-1.5 cursor-pointer group ${
+                            active
+                              ? roleTheme.activeChip
+                              : 'bg-white border-slate-200/80 hover:border-slate-300 hover:bg-slate-50 text-slate-800'
+                          }`}
+                          title={language === 'ml' ? item.taglineMl : item.tagline}
+                        >
+                          <div
+                            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 ${
+                              active
+                                ? 'bg-white/15 text-white'
+                                : `${roleTheme.softBg} ${roleTheme.accentText}`
+                            }`}
+                          >
+                            <IconComp className="w-4 h-4" />
+                          </div>
+                          <span className="text-xs font-bold leading-snug line-clamp-2">
+                            {language === 'ml' ? item.titleMl : item.title}
+                          </span>
+                          {item.tabKey === 'connect' && connectUnreadCount > 0 && (
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-600 text-white tabular-nums">
+                              {connectUnreadCount}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <span>{roleFeatures.length} tools</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHubOpen(false);
+                        onOpenRoleSwitcher();
+                      }}
+                      className={`font-bold whitespace-nowrap cursor-pointer ${roleTheme.accentText}`}
+                    >
+                      {language === 'ml' ? 'റോൾ മാറ്റുക' : 'Switch Space'} &rarr;
+                    </button>
+                  </div>
                 </div>
-              </div>
+              </>
             )}
           </div>
         </div>
@@ -555,54 +575,54 @@ export const MinimalTopCommandBar: React.FC<MinimalTopCommandBarProps> = ({
         <button
           type="button"
           onClick={() => onSelectTab('dashboard')}
-          className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer ${
+          className={`min-w-0 w-full px-0.5 min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-semibold cursor-pointer ${
             currentTab === 'dashboard' ? roleTheme.accentText : 'text-slate-600'
           }`}
         >
-          <Home className="w-4 h-4" />
-          <span className="truncate">{language === 'ml' ? 'ഹബ്' : 'Hub'}</span>
+          <Home className="w-4 h-4 shrink-0" />
+          <span className="truncate max-w-full leading-tight">{language === 'ml' ? 'ഹബ്' : 'Hub'}</span>
         </button>
 
         <button
           type="button"
           onClick={() => onSelectTab(mobilePrimaryTab.tab)}
-          className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer ${
+          className={`min-w-0 w-full px-0.5 min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-semibold cursor-pointer ${
             currentTab === mobilePrimaryTab.tab ? roleTheme.accentText : 'text-slate-600'
           }`}
         >
-          <MobilePrimaryIcon className="w-4 h-4" />
-          <span className="truncate">{mobilePrimaryTab.label}</span>
+          <MobilePrimaryIcon className="w-4 h-4 shrink-0" />
+          <span className="truncate max-w-full leading-tight">{mobilePrimaryTab.label}</span>
         </button>
 
         <button
           type="button"
           onClick={() => onSelectTab(mobileSecondaryTab.tab)}
-          className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer ${
+          className={`min-w-0 w-full px-0.5 min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-semibold cursor-pointer ${
             currentTab === mobileSecondaryTab.tab ? roleTheme.accentText : 'text-slate-600'
           }`}
         >
-          <MobileSecondaryIcon className="w-4 h-4" />
-          <span className="truncate">{mobileSecondaryTab.label}</span>
+          <MobileSecondaryIcon className="w-4 h-4 shrink-0" />
+          <span className="truncate max-w-full leading-tight">{mobileSecondaryTab.label}</span>
         </button>
 
         <button
           type="button"
           onClick={() => openAiAssistant({ role })}
-          className="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-indigo-700 cursor-pointer"
+          className="min-w-0 w-full px-0.5 min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-bold text-indigo-700 cursor-pointer"
         >
-          <Sparkles className="w-4 h-4" />
-          <span className="truncate">{language === 'ml' ? 'AI' : 'Ask AI'}</span>
+          <Sparkles className="w-4 h-4 shrink-0" />
+          <span className="truncate max-w-full leading-tight">{language === 'ml' ? 'AI' : 'Ask AI'}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setHubOpen(v => !v)}
-          className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer ${
+          className={`min-w-0 w-full px-0.5 min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-semibold cursor-pointer ${
             hubOpen ? roleTheme.accentText : 'text-slate-600'
           }`}
         >
-          <Menu className="w-4 h-4" />
-          <span className="truncate">{language === 'ml' ? 'എല്ലാം' : 'Tools'}</span>
+          <Menu className="w-4 h-4 shrink-0" />
+          <span className="truncate max-w-full leading-tight">{language === 'ml' ? 'എല്ലാം' : 'Tools'}</span>
         </button>
       </nav>
 

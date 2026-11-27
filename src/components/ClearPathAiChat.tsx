@@ -272,8 +272,8 @@ export const ClearPathAiChat: React.FC<ClearPathAiChatProps> = ({
       {/* Main Chat Pane */}
       <div className="flex-1 min-w-0 flex flex-col bg-white">
         {/* Top Bar */}
-        <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-white">
-          <div className="min-w-0">
+        <div className="px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-white">
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-indigo-600 shrink-0" />
               <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">

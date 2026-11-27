@@ -1354,15 +1354,37 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         Authorization: `Bearer ${serverAuthToken}`,
       },
       body: JSON.stringify({ workspaceRole: currentRole }),
-    }).catch(() => {});
+    })
+      .then(async res => {
+        if (!res.ok) return;
+        setServerSession(
+          serverAuthToken,
+          { ...serverAuthUser, workspaceRole: currentRole }
+        );
+      })
+      .catch(() => {});
   }, [serverAuthToken, serverAuthUser?.id, serverAuthUser?.role, currentRole]);
 
   // Real-Time WebSocket (/ws) + Server-Sent Events (SSE) Synchronization
   useEffect(() => {
     if (!serverAuthToken) {
-      setRealtimeStatus('offline');
       setConnectUnreadCount(0);
-      return;
+      if (typeof EventSource === 'undefined') {
+        setRealtimeStatus('offline');
+        return;
+      }
+      setRealtimeStatus('connecting');
+      const pubEs = new EventSource('/api/realtime/public-stream');
+      const bump = () => setRealtimeTick(t => t + 1);
+      const pubEvents = ['directory:updated', 'availability:updated', 'user:registered'];
+      pubEs.onopen = () => setRealtimeStatus('connected');
+      pubEs.onerror = () => setRealtimeStatus('connecting');
+      pubEvents.forEach(ev => pubEs.addEventListener(ev, bump));
+      return () => {
+        pubEvents.forEach(ev => pubEs.removeEventListener(ev, bump));
+        pubEs.close();
+        setRealtimeStatus('offline');
+      };
     }
 
     refreshConnectUnreadCount();

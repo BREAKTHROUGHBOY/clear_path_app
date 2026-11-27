@@ -119,6 +119,11 @@ export function registerCoordinationRoutes(router: Router, deps: CoordinationDep
     target.workspaceRole = requested;
     target.updatedAt = new Date().toISOString();
     saveDb(db);
+    emitRealtimeEvent({
+      event: 'directory:updated',
+      payload: { userId: target.id, workspaceRole: requested },
+      broadcastAll: true,
+    });
     return res.json({ workspaceRole: requested });
   });
 
@@ -134,8 +139,14 @@ export function registerCoordinationRoutes(router: Router, deps: CoordinationDep
         if (u.role === 'admin') return false;
         if (u.verificationStatus === 'suspended') return false;
         if (u.role === 'therapist' && u.verificationStatus !== 'approved') return false;
-        // Skip synthetic starter demo clients so real participants stay clean
-        if (u.id.startsWith('cli_arjun_') || u.id.startsWith('cli_meera_')) return false;
+        // Skip synthetic starter demo clients and offline therapist stubs so only real accounts stay in directory
+        if (
+          u.id.startsWith('cli_arjun_') ||
+          u.id.startsWith('cli_meera_') ||
+          u.id.startsWith('cli-')
+        ) {
+          return false;
+        }
         const wRole = normalizeWorkspaceRole(u.workspaceRole, u.role);
         if (workspaceFilter !== 'all' && wRole !== workspaceFilter) return false;
         if (query) {
@@ -144,7 +155,8 @@ export function registerCoordinationRoutes(router: Router, deps: CoordinationDep
         }
         return true;
       })
-      .slice(0, 60)
+      .sort((a, b) => (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt))
+      .slice(0, 100)
       .map(u => ({
         id: u.id,
         username: u.username,
@@ -167,13 +179,39 @@ export function registerCoordinationRoutes(router: Router, deps: CoordinationDep
     const actor = req.authUser!;
     const db = loadDb();
 
+    const validUserIds = new Set(
+      db.users
+        .filter(
+          u =>
+            u.role !== 'admin' &&
+            u.verificationStatus !== 'suspended' &&
+            !u.id.startsWith('cli_arjun_') &&
+            !u.id.startsWith('cli_meera_')
+        )
+        .map(u => u.id)
+    );
+
     const connections = db.coordinationConnections
-      .filter(c => c.requesterId === actor.id || c.recipientId === actor.id)
+      .filter(
+        c =>
+          (c.requesterId === actor.id || c.recipientId === actor.id) &&
+          validUserIds.has(c.requesterId) &&
+          validUserIds.has(c.recipientId)
+      )
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-    // Also include active legacy therapist connections as compatible virtual records if not already duplicated
+    // Also include active real patient <-> therapist connections if not already duplicated
     const legacyCompatible: CoordinationConnectionClient[] = db.connections
-      .filter(c => c.status === 'accepted' && (c.clientId === actor.id || c.therapistId === actor.id))
+      .filter(
+        c =>
+          c.status === 'accepted' &&
+          (c.clientId === actor.id || c.therapistId === actor.id) &&
+          !c.clientId.startsWith('cli_arjun_') &&
+          !c.clientId.startsWith('cli_meera_') &&
+          !c.clientId.startsWith('cli-') &&
+          validUserIds.has(c.clientId) &&
+          validUserIds.has(c.therapistId)
+      )
       .filter(
         lc =>
           !connections.some(
@@ -415,6 +453,40 @@ export function registerCoordinationRoutes(router: Router, deps: CoordinationDep
   router.post('/coordination/connections/:id/revoke', requireAuth, (req: AuthedRequest, res: Response) => {
     const actor = req.authUser!;
     const db = loadDb();
+
+    if (req.params.id.startsWith('legacy-')) {
+      const legacyId = req.params.id.slice('legacy-'.length);
+      const lc = db.connections.find(c => c.id === legacyId);
+      if (!lc) return res.status(404).json({ error: 'Connection not found.' });
+      if (lc.clientId !== actor.id && lc.therapistId !== actor.id) {
+        return res.status(403).json({ error: 'Only participants in the connection can revoke it.' });
+      }
+      const now = new Date().toISOString();
+      lc.status = 'revoked';
+      lc.revokedAt = now;
+      db.permissionGrants.forEach(g => {
+        if (g.connectionId === lc.id && !g.revokedAt) {
+          g.revokedAt = now;
+        }
+      });
+      recordActorAudit(
+        db,
+        actor,
+        'COORDINATION_CONNECTION_REVOKED',
+        'connection',
+        lc.id,
+        'Coordination Network',
+        `${actor.name} disconnected patient-therapist link`
+      );
+      saveDb(db);
+      emitRealtimeEvent({
+        event: 'coordination:updated',
+        payload: { connectionId: req.params.id, status: 'revoked' },
+        targetUserIds: [lc.clientId, lc.therapistId],
+      });
+      return res.json({ connection: { id: req.params.id, status: 'revoked', revokedAt: now } });
+    }
+
     const conn = db.coordinationConnections.find(c => c.id === req.params.id);
     if (!conn) return res.status(404).json({ error: 'Connection not found.' });
     if (conn.requesterId !== actor.id && conn.recipientId !== actor.id) {

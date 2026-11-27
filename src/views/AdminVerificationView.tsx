@@ -425,20 +425,20 @@ export const AdminVerificationView: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
-        <ClearPathLogo size="sm" subtitle="Platform Verification & Audit Console" />
-        <div className="flex items-center gap-2">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-3 sm:px-8 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <ClearPathLogo size="sm" compactMobile subtitle="Platform Verification & Audit Console" hideSubtitleMobile />
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={toggleThemeMode}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
+            className="min-h-[36px] px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer whitespace-nowrap"
           >
             {themeMode === 'night' ? 'Day' : 'Night'}
           </button>
           <button
             type="button"
             onClick={() => setPortalMode('none')}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+            className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back</span>
@@ -450,7 +450,7 @@ export const AdminVerificationView: React.FC = () => {
                 clearServerSession();
                 setPortalMode('none');
               }}
-              className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+              className="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out</span>
